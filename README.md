@@ -8,53 +8,50 @@ infinitOS is an original kernel project. It does not use the Linux, Windows or B
 
 1. **infinitOS x64** — first development target for compatible Intel/AMD x86-64 PCs.
 2. **infinitOS x32** — separate IA-32 build after the x64 foundation is stable. Some, but not all, Intel Atom processors support 32-bit-only operation.
-3. **infinitOS Mobile** — future ARM64 port for selected Android phones with device-specific boot support, drivers and an unlockable bootloader. It will not support every phone.
+3. **infinitOS Mobile** — future ARM64 custom Android ROM for selected phones, not a rewritten mobile kernel.
 
 ## Current implementation status
 
-- [x] Freestanding x86-64 C kernel entry.
-- [x] Limine framebuffer request.
+- [x] Freestanding x86-64 C kernel entry and Limine framebuffer request.
 - [x] Static graphical desktop preview with nine default-app tiles.
-- [x] Automated ISO build for BIOS/UEFI boot paths.
-- [x] QEMU optical and raw-image boot smoke tests (latest run must still be checked after each change).
-- [ ] CPU exceptions, interrupt descriptor table and timer.
-- [ ] Physical and virtual memory managers.
-- [ ] Keyboard and mouse input.
-- [ ] Scheduler, user mode, processes and system calls.\n- [ ] Task Manager (process list, CPU/RAM and available device metrics; depends on process and telemetry APIs).
-- [ ] Storage drivers, partitions and filesystems.
-- [ ] Network, USB, audio and GPU drivers (device-specific; no universal hardware compatibility claim).
-- [ ] Window manager, compositor and functional desktop shell.
-- [ ] Functional default apps: infinit browser, infinit store, Terminal, Settings, Files, infinit Theme, Vibz Music, Calculator and Infinit Security (currently represented by non-clickable preview tiles only).
-- [ ] Application permissions and isolation sandbox.
-- [ ] Package manager and signed system updates.
-- [ ] Live USB session with a read-only/safe-by-default storage policy; the current image only boots the kernel preview and does not mount or install to disks.
-- [ ] Safe graphical installer and recovery.
-- [ ] PE loader and Win32 compatibility for a tested subset of Windows .exe applications.\n- [ ] Epic Games Store / Fortnite (not supported; depends on graphics, runtime, anti-cheat and publisher support).
+- [x] BIOS/UEFI ISO build and QEMU boot smoke tests.
+- [x] Initial host-side PE32+ AMD64 file inspector with bounds/alignment validation and unit tests.
+- [ ] PE image mapping, relocations, imports, dynamic linking and executable process launch.
+- [ ] Win32 API/runtime compatibility; Windows applications and games are not yet runnable.
+- [ ] CPU exceptions, IDT, timer and safe diagnostics.
+- [ ] Physical/virtual memory managers, heap and kernel/user separation.
+- [ ] Keyboard, mouse/touchpad, PCI, USB and device drivers.
+- [ ] Scheduler, threads, processes, system calls and IPC.
+- [ ] Task Manager backed by real process and device telemetry.
+- [ ] Storage drivers, partitions, VFS and filesystems.
+- [ ] Ethernet, selected Wi-Fi chipsets, Bluetooth, audio and accelerated graphics.
+- [ ] Window manager, compositor, interactive desktop and functional applications.
+- [ ] French/English settings, real status indicators and Gaming Mode.
+- [ ] Application permissions, sandbox, signed packages and secure updates.
+- [ ] Verified Secure Boot chain with key enrollment, signature verification and recovery.
+- [ ] Safe live USB and graphical installer.
+- [ ] x32 and selected-device Mobile editions.
 
-The desktop tiles in the current kernel are only a visual preview. They are not functional apps. The current ISO is a bootable development preview, not a complete OS, not a functional app suite, not a safe disk installer and not ready for daily use. The app tiles for Store, Calculator and Infinit Security are visual placeholders, not working applications.
+The nine desktop tiles are visual placeholders, not working applications. The current ISO is a development preview, not a complete OS, safe installer or daily-use system.
 
-## Product requirements
+## Windows .exe compatibility
 
-- Original kernel; no Linux, Windows or BSD kernel.
-- Liquid Glass-inspired visual language with infinitOS identity.
-- Default apps: infinit browser, infinit store, Terminal, Settings, Files, infinit Theme, Vibz Music, Calculator and Infinit Security.
-- Terminal development tools planned: Python, C/C++, LLVM/Clang, Git, CMake, Make, debugging tools and a native editor/IDE. These must be ported and packaged before they can be used.
-- Xcode itself is macOS-only and is not a native infinitOS application target.
-- Windows .exe support requires a PE loader and Win32 compatibility layer. It will be partial and application-tested, not universal.
-- Security goal: defense in depth, least privilege, process isolation, capability-based permissions, signed updates and security testing. No OS can be guaranteed "unhackable".
+The first real code milestone is a defensive PE32+ AMD64 inspector in `src/compat/pe64.c`, with tests in `tests/pe64_test.c`. It validates DOS/PE signatures, AMD64 architecture, PE32+ headers, section-table bounds, alignment and section ranges. **It does not map, load or execute an EXE.** Execution requires virtual memory, isolated processes, an x86-64 user ABI, relocations, imports, runtime libraries and a Win32 compatibility layer. Compatibility will be incremental and application-tested, never universal by assumption. Epic Games Store/Fortnite are not supported; anti-cheat and publisher support are independent blockers.
 
-## Safety and compatibility
+## Security and Secure Boot
 
-The current prototype targets x86-64 PCs with compatible BIOS/UEFI firmware and framebuffer support. It is not guaranteed to boot on all hardware. Test in a virtual machine first. Do not install it on a computer containing important data. There is currently no functioning installer or live environment.
+Secure Boot is a required release goal, not a currently available feature. It must verify the complete boot chain and signed system components using an explicitly managed trust key, with a documented recovery/key-enrollment path. Until that is implemented and tested on real UEFI hardware, infinitOS must report verified boot as unavailable. No OS can honestly be guaranteed "unhackable".
 
 ## Build
 
-Pushes to `main` trigger GitHub Actions. Open **Actions → Build infinitOS → latest run → Artifacts → infinitOS-x64-iso**. The workflow validates the ISO contents and BIOS/UEFI boot entries, runs QEMU optical and raw-image (USB-style) boot smoke tests, checks kernel serial output, and publishes a SHA-256 checksum. These virtual tests do not guarantee that every physical PC will boot.
+Pushes to `main` trigger GitHub Actions. The workflow runs PE64 parser unit tests, builds the ISO, checks BIOS/UEFI boot entries, smoke-tests QEMU boot and uploads the ISO with its SHA-256 checksum. QEMU tests do not guarantee that every physical PC will boot.
 
-## Compatibility roadmap\n\n- [Task Manager, hardware drivers and gaming compatibility plan](docs/TASK_MANAGER_AND_COMPATIBILITY.md)\n\n## Architecture and security
+## Engineering plans
 
-- [Architecture plan](docs/ARCHITECTURE.md)
+- [Architecture](docs/ARCHITECTURE.md)
 - [Security model](docs/SECURITY.md)
+- [Task Manager, hardware and gaming compatibility](docs/TASK_MANAGER_AND_COMPATIBILITY.md)
+- [Desktop language, top bar and Gaming Mode](docs/DESKTOP_FEATURES.md)
 
 ## License
 
