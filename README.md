@@ -1,8 +1,17 @@
 # infinitOS
 
-**A new independent operating system project for x86-64 PCs.**
+**An independent operating system project with planned x64 and x32 editions.**
 
 infinitOS is an original kernel project. It does not use the Linux, Windows or BSD kernel. The current boot stage uses Limine as a bootloader; Limine is not the OS kernel. GitHub Actions uses Ubuntu only as a build machine.
+
+## Planned editions
+
+infinitOS will have two clearly separated editions, with the architecture printed in the download name, boot screen and installer:
+
+- **infinitOS x64** — for compatible Intel/AMD x86-64 processors. This is the first development target.
+- **infinitOS x32** — a separate 32-bit IA-32 build intended for compatible older PCs, including some Intel Atom models.
+
+The x32 edition is a separate project milestone, not a mode that can be enabled in the x64 ISO. It will need its own 32-bit kernel build, boot configuration, memory limits and hardware testing. Not every Intel Atom is 32-bit: some Atom models support x86-64, so compatibility will be checked by the exact processor model. The x32 edition will be attempted after the x64 foundation is stable.
 
 ## Current milestone
 
@@ -27,7 +36,7 @@ Every push to `main` triggers GitHub Actions. Open **Actions → Build infinitOS
 
 ## Compatibility and safety
 
-The current target is x86-64 Intel/AMD PCs with BIOS or UEFI firmware and a compatible framebuffer. It is not guaranteed to boot on every PC. Test in a virtual machine first; do not install this early prototype on a computer containing important data. It is not yet a disk installer or a daily-use OS.
+The current implementation targets x86-64 Intel/AMD PCs with BIOS or UEFI firmware and a compatible framebuffer. The planned x32 edition will target only IA-32-capable processors and compatible firmware; it is not implemented yet. It is not guaranteed to boot on every PC. Test in a virtual machine first; do not install this early prototype on a computer containing important data. It is not yet a disk installer or a daily-use OS.
 
 ## License
 
