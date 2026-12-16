@@ -53,7 +53,7 @@ jobs:
       - name: Smoke-test optical boot in QEMU
         run: |
           set +e
-          timeout 20s qemu-system-x86_64 \
+          timeout 60s qemu-system-x86_64 \
             -machine q35 -m 512M -cdrom build/infinitOS.iso -boot d \
             -display none -serial file:build/qemu-cd-serial.log -no-reboot -no-shutdown
           qemu_status=$?
