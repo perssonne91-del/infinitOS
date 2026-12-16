@@ -24,7 +24,7 @@ jobs:
 
       - name: Get Limine bootloader
         run: |
-          git clone --depth=1 --branch=v8.x https://github.com/limine-bootloader/limine.git
+          git clone --depth=1 --branch=v8.x-binary https://github.com/limine-bootloader/limine.git
           make -C limine
 
       - name: Build bootable ISO
