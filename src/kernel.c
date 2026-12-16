@@ -35,7 +35,7 @@ static void serial_init(void) {
 
 static void serial_write(const char *s) {
     while (*s) {
-        while (({ uint8_t v; __asm__ volatile ("inb %1, %0" : "=a"(v) : "Nd"(0x3FD)); v; }) & 0x20) {
+        while (!({ uint8_t v; __asm__ volatile ("inb %1, %0" : "=a"(v) : "Nd"(0x3FD)); v; } & 0x20)) {
             /* Wait for the UART transmit buffer. */
         }
         outb(0x3F8, (uint8_t)*s++);
