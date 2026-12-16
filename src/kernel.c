@@ -155,7 +155,6 @@ static void desktop(void) {
     text(224,17,"GAME",0x00dce7f5,1);
     text(270,17,"HELP",0x00dce7f5,1);
     if (w>360) {
-        text(w-178,17,"FR",0x00ffffff,1);
         text(w-146,17,"WIFI",0x00dce7f5,1);
         text(w-108,17,"SOUND",0x00dce7f5,1);
         text(w-58,17,"--:--",0x00ffffff,1);
