@@ -113,10 +113,13 @@ static const uint8_t *glyph(char ch) {
     static const uint8_t n8[5]={0x36,0x49,0x49,0x49,0x36},n9[5]={0x26,0x49,0x49,0x49,0x3e};
     if (ch >= 'a' && ch <= 'z') ch = (char)(ch - 32);
     switch(ch) {
-#define G(c) case #c[0]: return c
-        G(A);G(B);G(C);G(D);G(E);G(F);G(G);G(H);G(I);G(J);G(K);G(L);G(M);
-        G(N);G(O);G(P);G(Q);G(R);G(S);G(T);G(U);G(V);G(W);G(X);G(Y);G(Z);
-#undef G
+case 'A':return A; case 'B':return B; case 'C':return C; case 'D':return D;
+        case 'E':return E; case 'F':return F; case 'G':return G; case 'H':return H;
+        case 'I':return I; case 'J':return J; case 'K':return K; case 'L':return L;
+        case 'M':return M; case 'N':return N; case 'O':return O; case 'P':return P;
+        case 'Q':return Q; case 'R':return R; case 'S':return S; case 'T':return T;
+        case 'U':return U; case 'V':return V; case 'W':return W; case 'X':return X;
+        case 'Y':return Y; case 'Z':return Z;
         case '0':return n0;case '1':return n1;case '2':return n2;case '3':return n3;case '4':return n4;
         case '5':return n5;case '6':return n6;case '7':return n7;case '8':return n8;case '9':return n9;
         case '-': { static const uint8_t g[5]={8,8,8,8,8}; return g; }
