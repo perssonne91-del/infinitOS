@@ -88,10 +88,10 @@ jobs:
       - name: Smoke-test UTM-compatible x86_64 emulation (QEMU TCG)
         run: |
           set +e
-          timeout 25s qemu-system-x86_64 \\
-            -machine q35,accel=tcg -cpu qemu64 -m 1024 \\
-            -cdrom build/infinitOS.iso -boot d -vga std \\
-            -display none -serial file:build/qemu-utm-serial.log \\
+          timeout 25s qemu-system-x86_64 \
+            -machine q35,accel=tcg -cpu qemu64 -m 1024 \
+            -cdrom build/infinitOS.iso -boot d -vga std \
+            -display none -serial file:build/qemu-utm-serial.log \
             -no-reboot -no-shutdown
           qemu_status=$?
           set -e
