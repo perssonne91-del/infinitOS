@@ -160,27 +160,42 @@ static void desktop(void) {
     circle(px+45,py+47,8,0x00ffffff);
     text(px+76,py+30,"WELCOME TO INFINITOS",0x00ffffff,2);
     text(px+28,py+85,"YOUR NEW DESKTOP STARTS HERE",0x00c5d2e8,1);
-    /* app tiles */
-    uint64_t tilew=(pw-64)/3;
-    if (tilew>112) tilew=112;
-    uint64_t ty=py+ph-65;
-    const char *labels[3]={"FILES","APPS","SETTINGS"};
-    uint32_t colors[3]={0x003e82bd,0x006a58b5,0x003a9b82};
-    for (int i=0;i<3;i++) {
-        uint64_t tx=px+20+(uint64_t)i*(tilew+10);
-        if (tx+tilew < px+pw-10) {
-            rect(tx,ty,tilew,42,0x00303e59);
-            rect(tx+9,ty+9,22,22,colors[i]);
-            text(tx+38,ty+17,labels[i],0x00ffffff,1);
-        }
-    }
-    /* centered dock */
-    uint64_t dockw=220, dockx=(w-dockw)/2, docky=h>62?h-54:0;
-    rect(dockx,docky,dockw,42,0x00202b40);
+    /* Default app shelf: glass-like cards, with a bright top edge and soft inset. */
+    uint64_t tilew=(pw-52)/5;
+    if (tilew>116) tilew=116;
+    if (tilew<52) tilew=52;
+    uint64_t total=tilew*5+8*4;
+    uint64_t startx=px+(pw>total?(pw-total)/2:8);
+    uint64_t ty=py+ph-76;
+    const char *labels[5]={"BROWSER","STORE","TERMINAL","SETTINGS","FILES"};
+    uint32_t colors[5]={0x004b8fe8,0x0035a9d8,0x002a3040,0x007c8ca8,0x003d91d0};
     for (int i=0;i<5;i++) {
-        uint64_t cx=dockx+25+(uint64_t)i*42;
-        circle(cx,docky+21,10,(uint32_t[]){0x007b8cff,0x003a9b82,0x00d58b54,0x006a58b5,0x00d05b76}[i]);
-        rect(cx-3,docky+18,6,6,0x00ffffff);
+        uint64_t tx=startx+(uint64_t)i*(tilew+8);
+        /* card shadow, glass body and subtle highlight */
+        rect(tx+2,ty+3,tilew,58,0x00101825);
+        rect(tx,ty,tilew,58,0x00404d65);
+        rect(tx+1,ty+1,tilew-2,2,0x0096b8df);
+        rect(tx+4,ty+4,tilew-8,50,0x00303e59);
+        uint64_t ix=tx+(tilew-28)/2;
+        rect(ix,ty+8,28,25,colors[i]);
+        rect(ix+3,ty+11,22,2,0x00dceaff);
+        if (i==0) { circle(ix+14,ty+20,7,0x00d7f0ff); rect(ix+11,ty+17,6,6,0x004b8fe8); }
+        if (i==1) { rect(ix+6,ty+15,16,10,0x00dceaff); rect(ix+9,ty+12,10,3,0x00dceaff); }
+        if (i==2) { rect(ix+5,ty+13,18,2,0x00ffffff); rect(ix+5,ty+18,12,2,0x00ffffff); rect(ix+17,ty+22,6,2,0x00ffffff); }
+        if (i==3) { circle(ix+14,ty+20,8,0x00aebdd0); circle(ix+14,ty+20,3,0x00303e59); }
+        if (i==4) { rect(ix+4,ty+14,20,13,0x008fd0ff); rect(ix+4,ty+12,10,3,0x00c5e8ff); }
+        uint64_t labelx=tx+(tilew>48?(tilew-48)/2:2);
+        text(labelx,ty+40,labels[i],0x00ffffff,1);
+    }
+    /* translucent-style centered dock */
+    uint64_t dockw=260, dockx=(w-dockw)/2, docky=h>62?h-54:0;
+    rect(dockx+3,docky+3,dockw,42,0x00101825);
+    rect(dockx,docky,dockw,42,0x00505d73);
+    rect(dockx+2,docky+2,dockw-4,2,0x00a9c5e5);
+    for (int i=0;i<5;i++) {
+        uint64_t cx=dockx+26+(uint64_t)i*52;
+        circle(cx,docky+21,11,(uint32_t[]){0x004b8fe8,0x0035a9d8,0x002a3040,0x007c8ca8,0x003d91d0}[i]);
+        circle(cx,docky+21,4,0x00eaf5ff);
     }
     text(12,h>22?h-20:0,"INFINITOS  |  EARLY PREVIEW",0x00c5d2e8,1);
 }
