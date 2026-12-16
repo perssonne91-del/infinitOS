@@ -1,66 +1,202 @@
 #include <stdint.h>
+#include <stddef.h>
 
-#if defined(__GNUC__) || defined(__clang__)
 #define USED __attribute__((used))
 #define SECTION(x) __attribute__((section(x)))
-#else
-#define USED
-#define SECTION(x)
-#endif
 
-/*
- * Limine base revision request.
- * This kernel is our own freestanding code; Limine is only the bootloader.
- */
+struct limine_framebuffer {
+    void *address;
+    uint64_t width, height, pitch;
+    uint16_t bpp;
+    uint8_t memory_model;
+    uint8_t red_mask_size, red_mask_shift;
+    uint8_t green_mask_size, green_mask_shift;
+    uint8_t blue_mask_size, blue_mask_shift;
+    uint8_t unused[7];
+    uint64_t edid_size;
+    void *edid;
+    uint64_t mode_count;
+    void *modes;
+};
+struct limine_framebuffer_response {
+    uint64_t revision, framebuffer_count;
+    struct limine_framebuffer **framebuffers;
+};
+struct limine_framebuffer_request {
+    uint64_t id[4];
+    uint64_t revision;
+    struct limine_framebuffer_response *response;
+};
+
+USED SECTION(".limine_requests_start")
+static volatile uint64_t requests_start[4] = {
+    0xf6b8f4b39de7d1ae, 0xfab91a6940fcb9cf,
+    0x785c6ed015d3e316, 0x181e920a7852b9d9
+};
 USED SECTION(".limine_requests")
 static volatile uint64_t limine_base_revision[3] = {
-    0xf9562b2d5c95a6c8,
-    0x6a7b384944536bdc,
-    3
+    0xf9562b2d5c95a6c8, 0x6a7b384944536bdc, 3
+};
+USED SECTION(".limine_requests")
+static volatile struct limine_framebuffer_request framebuffer_request = {
+    .id = { 0xc7b1dd30df4c8b88, 0x0a82e883a194f07b,
+            0x9d5827dcd881dd75, 0xa3148604f6fab11b },
+    .revision = 0,
+    .response = NULL
+};
+USED SECTION(".limine_requests_end")
+static volatile uint64_t requests_end[2] = {
+    0xadc0e0531bb10d03, 0x9572709f31764c62
 };
 
 static inline void outb(uint16_t port, uint8_t value) {
     __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
 }
-
-static void serial_init(void) {
-    outb(0x3F9, 0x00);
-    outb(0x3FB, 0x80);
-    outb(0x3F8, 0x03);
-    outb(0x3F9, 0x00);
-    outb(0x3FB, 0x03);
-    outb(0x3FA, 0xC7);
-    outb(0x3FC, 0x0B);
-}
-
 static inline uint8_t inb(uint16_t port) {
     uint8_t value;
     __asm__ volatile ("inb %1, %0" : "=a"(value) : "Nd"(port));
     return value;
 }
-
+static void serial_init(void) {
+    outb(0x3F9, 0x00); outb(0x3FB, 0x80);
+    outb(0x3F8, 0x03); outb(0x3F9, 0x00);
+    outb(0x3FB, 0x03); outb(0x3FA, 0xC7);
+    outb(0x3FC, 0x0B);
+}
 static void serial_write(const char *s) {
     while (*s) {
-        while ((inb(0x3FD) & 0x20) == 0) {
-            /* Wait for the UART transmit buffer. */
-        }
+        while ((inb(0x3FD) & 0x20) == 0) { }
         outb(0x3F8, (uint8_t)*s++);
     }
+}
+
+static struct limine_framebuffer *fb;
+static void pixel(uint64_t x, uint64_t y, uint32_t c) {
+    if (!fb || x >= fb->width || y >= fb->height || fb->bpp != 32) return;
+    *(volatile uint32_t *)((uintptr_t)fb->address + y * fb->pitch + x * 4) = c;
+}
+static void rect(uint64_t x, uint64_t y, uint64_t w, uint64_t h, uint32_t c) {
+    if (!fb) return;
+    if (x >= fb->width || y >= fb->height) return;
+    if (w > fb->width - x) w = fb->width - x;
+    if (h > fb->height - y) h = fb->height - y;
+    for (uint64_t yy = y; yy < y + h; yy++)
+        for (uint64_t xx = x; xx < x + w; xx++) pixel(xx, yy, c);
+}
+static void circle(uint64_t cx, uint64_t cy, uint64_t r, uint32_t c) {
+    for (int64_t y = -(int64_t)r; y <= (int64_t)r; y++)
+        for (int64_t x = -(int64_t)r; x <= (int64_t)r; x++)
+            if (x*x + y*y <= (int64_t)(r*r))
+                pixel((uint64_t)((int64_t)cx+x), (uint64_t)((int64_t)cy+y), c);
+}
+
+/* Compact 5x7 uppercase bitmap font for the first desktop prototype. */
+static const uint8_t *glyph(char ch) {
+    static const uint8_t blank[5]={0,0,0,0,0};
+    static const uint8_t A[5]={0x7e,0x11,0x11,0x11,0x7e},B[5]={0x7f,0x49,0x49,0x49,0x36};
+    static const uint8_t C[5]={0x3e,0x41,0x41,0x41,0x22},D[5]={0x7f,0x41,0x41,0x22,0x1c};
+    static const uint8_t E[5]={0x7f,0x49,0x49,0x49,0x41},F[5]={0x7f,0x09,0x09,0x09,0x01};
+    static const uint8_t G[5]={0x3e,0x41,0x49,0x49,0x7a},H[5]={0x7f,0x08,0x08,0x08,0x7f};
+    static const uint8_t I[5]={0x00,0x41,0x7f,0x41,0x00},J[5]={0x20,0x40,0x41,0x3f,0x01};
+    static const uint8_t K[5]={0x7f,0x08,0x14,0x22,0x41},L[5]={0x7f,0x40,0x40,0x40,0x40};
+    static const uint8_t M[5]={0x7f,0x02,0x0c,0x02,0x7f},N[5]={0x7f,0x04,0x08,0x10,0x7f};
+    static const uint8_t O[5]={0x3e,0x41,0x41,0x41,0x3e},P[5]={0x7f,0x09,0x09,0x09,0x06};
+    static const uint8_t Q[5]={0x3e,0x41,0x51,0x21,0x5e},R[5]={0x7f,0x09,0x19,0x29,0x46};
+    static const uint8_t S[5]={0x46,0x49,0x49,0x49,0x31},T[5]={0x01,0x01,0x7f,0x01,0x01};
+    static const uint8_t U[5]={0x3f,0x40,0x40,0x40,0x3f},V[5]={0x1f,0x20,0x40,0x20,0x1f};
+    static const uint8_t W[5]={0x3f,0x40,0x38,0x40,0x3f},X[5]={0x63,0x14,0x08,0x14,0x63};
+    static const uint8_t Y[5]={0x07,0x08,0x70,0x08,0x07},Z[5]={0x61,0x51,0x49,0x45,0x43};
+    static const uint8_t n0[5]={0x3e,0x51,0x49,0x45,0x3e},n1[5]={0,0x42,0x7f,0x40,0};
+    static const uint8_t n2[5]={0x62,0x51,0x49,0x49,0x46},n3[5]={0x22,0x49,0x49,0x49,0x36};
+    static const uint8_t n4[5]={0x18,0x14,0x12,0x7f,0x10},n5[5]={0x2f,0x49,0x49,0x49,0x31};
+    static const uint8_t n6[5]={0x3e,0x49,0x49,0x49,0x32},n7[5]={0x01,0x71,0x09,0x05,0x03};
+    static const uint8_t n8[5]={0x36,0x49,0x49,0x49,0x36},n9[5]={0x26,0x49,0x49,0x49,0x3e};
+    if (ch >= 'a' && ch <= 'z') ch = (char)(ch - 32);
+    switch(ch) {
+#define G(c) case #c[0]: return c
+        G(A);G(B);G(C);G(D);G(E);G(F);G(G);G(H);G(I);G(J);G(K);G(L);G(M);
+        G(N);G(O);G(P);G(Q);G(R);G(S);G(T);G(U);G(V);G(W);G(X);G(Y);G(Z);
+#undef G
+        case '0':return n0;case '1':return n1;case '2':return n2;case '3':return n3;case '4':return n4;
+        case '5':return n5;case '6':return n6;case '7':return n7;case '8':return n8;case '9':return n9;
+        case '-': { static const uint8_t g[5]={8,8,8,8,8}; return g; }
+        case '.': { static const uint8_t g[5]={0,0x60,0x60,0,0}; return g; }
+        default:return blank;
+    }
+}
+static void text(uint64_t x,uint64_t y,const char *s,uint32_t color,uint64_t scale) {
+    while (*s) {
+        const uint8_t *g=glyph(*s++);
+        for (uint64_t col=0;col<5;col++)
+            for (uint64_t row=0;row<7;row++)
+                if (g[col] & (1u<<row)) rect(x+col*scale,y+row*scale,scale,scale,color);
+        x += 6*scale;
+    }
+}
+static void desktop(void) {
+    uint64_t w=fb->width,h=fb->height;
+    rect(0,0,w,h,0x0010182d);
+    for (uint64_t y=0;y<h;y+=4) {
+        uint32_t shade=(uint32_t)(22 + (y*22/(h?h:1)));
+        rect(0,y,w,4,(shade<<16)|((shade+8)<<8)|(shade+28));
+    }
+    /* top system bar */
+    rect(0,0,w,38,0x00101825);
+    circle(23,19,9,0x007b8cff);
+    circle(23,19,4,0x00ffffff);
+    text(42,13,"INFINITOS",0x00ffffff,2);
+    text(w>420?w-190:10,15,"SYSTEM READY",0x00b8c7e8,1);
+    /* welcome panel */
+    uint64_t pw=w*3/5, ph=h*2/5, px=(w-pw)/2, py=(h-ph)/2-12;
+    if (pw<260) {px=12;pw=w>24?w-24:w;}
+    if (ph<150) {py=55;ph=h>100?h-150:40;}
+    rect(px+5,py+7,pw,ph,0x00101825);
+    rect(px,py,pw,ph,0x00232f49);
+    rect(px,py,pw,3,0x007b8cff);
+    circle(px+45,py+47,18,0x007b8cff);
+    circle(px+45,py+47,8,0x00ffffff);
+    text(px+76,py+30,"WELCOME TO INFINITOS",0x00ffffff,2);
+    text(px+28,py+85,"YOUR NEW DESKTOP STARTS HERE",0x00c5d2e8,1);
+    /* app tiles */
+    uint64_t tilew=(pw-64)/3;
+    if (tilew>112) tilew=112;
+    uint64_t ty=py+ph-65;
+    const char *labels[3]={"FILES","APPS","SETTINGS"};
+    uint32_t colors[3]={0x003e82bd,0x006a58b5,0x003a9b82};
+    for (int i=0;i<3;i++) {
+        uint64_t tx=px+20+(uint64_t)i*(tilew+10);
+        if (tx+tilew < px+pw-10) {
+            rect(tx,ty,tilew,42,0x00303e59);
+            rect(tx+9,ty+9,22,22,colors[i]);
+            text(tx+38,ty+17,labels[i],0x00ffffff,1);
+        }
+    }
+    /* centered dock */
+    uint64_t dockw=220, dockx=(w-dockw)/2, docky=h>62?h-54:0;
+    rect(dockx,docky,dockw,42,0x00202b40);
+    for (int i=0;i<5;i++) {
+        uint64_t cx=dockx+25+(uint64_t)i*42;
+        circle(cx,docky+21,10,(uint32_t[]){0x007b8cff,0x003a9b82,0x00d58b54,0x006a58b5,0x00d05b76}[i]);
+        rect(cx-3,docky+18,6,6,0x00ffffff);
+    }
+    text(12,h>22?h-20:0,"INFINITOS  |  EARLY PREVIEW",0x00c5d2e8,1);
 }
 
 __attribute__((noreturn))
 void kmain(void) {
     serial_init();
-    serial_write("\r\n");
-    serial_write("========================================\r\n");
-    serial_write("             infinitOS kernel           \r\n");
-    serial_write("========================================\r\n");
-    serial_write("Booted: freestanding infinitOS x86_64\r\n");
-    serial_write("Kernel status: early prototype\r\n");
-    serial_write("Linux kernel: not used\r\n");
-    serial_write("Next: memory, interrupts, scheduler, sandbox\r\n");
-
-    for (;;) {
-        __asm__ volatile ("cli; hlt");
+    serial_write("\r\ninfinitOS x86_64 kernel starting...\r\n");
+    if (framebuffer_request.response &&
+        framebuffer_request.response->framebuffer_count > 0) {
+        fb=framebuffer_request.response->framebuffers[0];
+        if (fb && fb->address && fb->bpp==32 && fb->memory_model==1) {
+            desktop();
+            serial_write("Framebuffer desktop rendered.\r\n");
+        } else {
+            serial_write("Framebuffer format unsupported; serial mode only.\r\n");
+        }
+    } else {
+        serial_write("No framebuffer returned by bootloader.\r\n");
     }
+    for (;;) __asm__ volatile ("cli; hlt");
 }
