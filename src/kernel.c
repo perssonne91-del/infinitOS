@@ -67,7 +67,8 @@ static volatile struct limine_hhdm_request hhdm_request = {
 };
 static pmm_region boot_regions[128];
 static vmm_space initial_user_space;
-\nstatic inline void outb(uint16_t port, uint8_t value) {
+
+static inline void outb(uint16_t port, uint8_t value) {
     __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
 }
 static inline uint8_t inb(uint16_t port) {
@@ -355,8 +356,7 @@ void kmain(void) {
     } else {
         serial_write("No framebuffer returned by bootloader.\r\n");
     }
-    serial_write("PS/2 keyboard polling active. Press F1 for terminal.\\r
-");
+    serial_write("PS/2 keyboard polling active. Press F1 for terminal.\\r\\n");
     for (;;) {
         keyboard_poll();
         __asm__ volatile ("pause");
