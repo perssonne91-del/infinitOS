@@ -14,9 +14,9 @@ infinitOS is an original kernel project. It does not use the Linux, Windows or B
 
 - [x] Freestanding x86-64 C kernel entry.
 - [x] Limine framebuffer request.
-- [x] Static graphical desktop preview.
+- [x] Static graphical desktop preview with nine default-app tiles.
 - [x] Automated ISO build for BIOS/UEFI boot paths.
-- [ ] QEMU boot smoke test (added to CI; must pass before claiming it works).
+- [x] QEMU optical and raw-image boot smoke tests (latest run must still be checked after each change).
 - [ ] CPU exceptions, interrupt descriptor table and timer.
 - [ ] Physical and virtual memory managers.
 - [ ] Keyboard and mouse input.
@@ -24,20 +24,20 @@ infinitOS is an original kernel project. It does not use the Linux, Windows or B
 - [ ] Storage drivers, partitions and filesystems.
 - [ ] Network, USB, audio and GPU drivers.
 - [ ] Window manager, compositor and functional desktop shell.
-- [ ] Real default apps: infinit browser, infinit store, Terminal, Settings, Files, infinit Theme and Vibz Music.
+- [ ] Functional default apps: infinit browser, infinit store, Terminal, Settings, Files, infinit Theme, Vibz Music, Calculator and Infinit Security (currently represented by non-clickable preview tiles only).
 - [ ] Application permissions and isolation sandbox.
 - [ ] Package manager and signed system updates.
-- [ ] Live USB mode that does not modify internal disks by default.
+- [ ] Live USB session with a read-only/safe-by-default storage policy; the current image only boots the kernel preview and does not mount or install to disks.
 - [ ] Safe graphical installer and recovery.
 - [ ] PE loader and Win32 compatibility for a tested subset of Windows .exe applications.
 
-The desktop tiles in the current kernel are only a visual preview. They are not functional apps. The current ISO is not a complete OS, not a safe disk installer and not ready for daily use.
+The desktop tiles in the current kernel are only a visual preview. They are not functional apps. The current ISO is a bootable development preview, not a complete OS, not a functional app suite, not a safe disk installer and not ready for daily use. The app tiles for Store, Calculator and Infinit Security are visual placeholders, not working applications.
 
 ## Product requirements
 
 - Original kernel; no Linux, Windows or BSD kernel.
 - Liquid Glass-inspired visual language with infinitOS identity.
-- Default apps: infinit browser, infinit store, Terminal, Settings and Files; plus infinit Theme and Vibz Music.
+- Default apps: infinit browser, infinit store, Terminal, Settings, Files, infinit Theme, Vibz Music, Calculator and Infinit Security.
 - Terminal development tools planned: Python, C/C++, LLVM/Clang, Git, CMake, Make, debugging tools and a native editor/IDE. These must be ported and packaged before they can be used.
 - Xcode itself is macOS-only and is not a native infinitOS application target.
 - Windows .exe support requires a PE loader and Win32 compatibility layer. It will be partial and application-tested, not universal.
@@ -49,7 +49,7 @@ The current prototype targets x86-64 PCs with compatible BIOS/UEFI firmware and 
 
 ## Build
 
-Pushes to `main` trigger GitHub Actions. Open **Actions → Build infinitOS → latest run → Artifacts → infinitOS-x64-iso**. The workflow now attempts a QEMU boot smoke test and checks the kernel's serial output. A successful compile alone is not proof of hardware compatibility.
+Pushes to `main` trigger GitHub Actions. Open **Actions → Build infinitOS → latest run → Artifacts → infinitOS-x64-iso**. The workflow validates the ISO contents and BIOS/UEFI boot entries, runs QEMU optical and raw-image (USB-style) boot smoke tests, checks kernel serial output, and publishes a SHA-256 checksum. These virtual tests do not guarantee that every physical PC will boot.
 
 ## Architecture and security
 
