@@ -48,7 +48,11 @@ int vmm_unmap(vmm_space *s, uint64_t va, uint64_t hhdm) {
     uint64_t *t=s->pml4;
     for(unsigned l=0;l<3;l++){uint64_t e=t[ix[l]];if(!(e&VMM_PRESENT))return 0;t=table_ptr(e&ADDR_MASK,hhdm);}
     if(!(t[ix[3]]&VMM_PRESENT))return 0;
-    t[ix[3]]=0;\n#ifdef INFINITOS_KERNEL\n    __asm__ volatile("invlpg (%0)"::"r"(va):"memory");\n#endif\n    return 1;
+    t[ix[3]]=0;
+#ifdef INFINITOS_KERNEL
+    __asm__ volatile("invlpg (%0)"::"r"(va):"memory");
+#endif
+    return 1;
 }
 uint64_t vmm_translate(vmm_space *s, uint64_t va, uint64_t hhdm) {
     if(!s||!s->pml4||(va>>47))return 0;
