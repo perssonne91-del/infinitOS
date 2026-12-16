@@ -1,0 +1,39 @@
+name: Build infinitOS
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout infinitOS
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld make xorriso mtools nasm
+
+      - name: Get Limine bootloader
+        run: |
+          git clone --depth=1 --branch=v8.x https://github.com/limine-bootloader/limine.git
+          make -C limine
+
+      - name: Build bootable ISO
+        run: make iso
+
+      - name: Upload ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: infinitOS-iso
+          path: build/infinitOS.iso
+          if-no-files-found: error
+          retention-days: 14
