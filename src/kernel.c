@@ -348,6 +348,8 @@ static unsigned mouse_packet_index;
 static int mouse_x, mouse_y;
 static uint8_t mouse_buttons;
 static int active_app = -1;
+static int window_x = -1, window_y = -1;
+static int window_dragging, drag_dx, drag_dy;
 static const char *app_names[9] = {
     "INFINIT BROWSER","INFINIT STORE","TERMINAL","SETTINGS","FILES",
     "INFINIT THEME","VIBZ MUSIC","CALCULATOR","INFINIT SECURITY"
@@ -373,7 +375,10 @@ static void mouse_init(void) {
 static void app_draw(void) {
     if (!fb || active_app<0) return;
     uint64_t w=fb->width>560?520:fb->width-24, h=fb->height>360?270:fb->height-100;
-    uint64_t x=(fb->width-w)/2, y=(fb->height-h)/2;
+    uint64_t x=window_x>=0?(uint64_t)window_x:(fb->width-w)/2;
+    uint64_t y=window_y>=0?(uint64_t)window_y:(fb->height-h)/2;
+    if(x+w>fb->width) x=fb->width-w;
+    if(y+h>fb->height) y=fb->height-h;
     rect(x+5,y+6,w,h,0x00101825); rect(x,y,w,h,0x00dce8f8);
     rect(x,y,w,34,0x00c5d5eb); rect(x,y+33,w,1,0x008da7c6);
     text(x+12,y+13,app_names[active_app],0x001b2940,1);
@@ -406,8 +411,14 @@ static void mouse_click(void) {
     if(!fb) return;
     if(active_app>=0) {
         uint64_t w=fb->width>560?520:fb->width-24, h=fb->height>360?270:fb->height-100;
-        uint64_t x=(fb->width-w)/2, y=(fb->height-h)/2;
-        if(mouse_x>=(int)(x+w-34) && mouse_x<(int)(x+w) && mouse_y>=(int)y && mouse_y<(int)(y+34)) active_app=-1;
+        uint64_t x=window_x>=0?(uint64_t)window_x:(fb->width-w)/2;
+        uint64_t y=window_y>=0?(uint64_t)window_y:(fb->height-h)/2;
+        if(x+w>fb->width) x=fb->width-w;
+        if(y+h>fb->height) y=fb->height-h;
+        if(mouse_x>=(int)x && mouse_x<(int)(x+w) && mouse_y>=(int)y && mouse_y<(int)(y+34)) {
+            if(mouse_x>=(int)(x+w-34)) { active_app=-1; window_dragging=0; }
+            else { window_dragging=1; drag_dx=mouse_x-(int)x; drag_dy=mouse_y-(int)y; }
+        }
         desktop_redraw(); return;
     }
     uint64_t w=fb->width,h=fb->height;
@@ -421,7 +432,7 @@ static void mouse_click(void) {
         int tx=(int)(startx+(uint64_t)(i%3)*(tilew+gap));
         int ty=(int)(starty+(uint64_t)(i/3)*(tileh+gap));
         if(mouse_x>=tx && mouse_x<tx+(int)tilew && mouse_y>=ty && mouse_y<ty+(int)tileh) {
-            active_app=i; desktop_redraw(); return;
+            active_app=i; window_x=-1; window_y=-1; window_dragging=0; desktop_redraw(); return;
         }
     }
 }
@@ -440,8 +451,9 @@ static void mouse_poll(void) {
     if(fb && nx>=(int)fb->width) nx=(int)fb->width-1;
     if(fb && ny>=(int)fb->height) ny=(int)fb->height-1;
     uint8_t buttons=mouse_packet[0]&7u;
-    if(nx!=mouse_x || ny!=mouse_y) { mouse_x=nx; mouse_y=ny; desktop_redraw(); }
+    if(nx!=mouse_x || ny!=mouse_y) { mouse_x=nx; mouse_y=ny; if(window_dragging && active_app>=0) { window_x=mouse_x-drag_dx; window_y=mouse_y-drag_dy; if(window_x<0) window_x=0; if(window_y<44) window_y=44; } desktop_redraw(); }
     if((buttons&1u) && !(mouse_buttons&1u)) mouse_click();
+    if(!(buttons&1u)) window_dragging=0;
     mouse_buttons=buttons;
 }
 
