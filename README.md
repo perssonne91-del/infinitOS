@@ -21,6 +21,8 @@ The x32 edition is a separate project milestone, not a mode that can be enabled 
 - [x] Limine framebuffer request and first graphical desktop prototype.
 - [ ] Keyboard and mouse input.
 - [ ] Default desktop apps: infinit browser, infinit store, Terminal, Settings and Files.
+- [ ] Native developer toolchain: Python, C/C++, LLVM/Clang, Git, CMake/Make and debugging tools.
+- [ ] Native infinitOS code editor / IDE with project, build, run and debug support.
 - [ ] Liquid Glass-inspired desktop shell, window manager and app launcher.
 - [ ] Memory manager, interrupts and scheduler.
 - [ ] User processes and capability-based application sandbox.
@@ -30,6 +32,23 @@ The x32 edition is a separate project milestone, not a mode that can be enabled 
 - [ ] Installer, disk partitioning, recovery and signed updates.
 - [ ] Future infinitOS Mobile ARM64 port for selected Android phone models (separate project after the PC editions).
 
+## Developer environment
+
+The built-in Terminal is intended to become a real development terminal, not just a diagnostic prompt. The planned native toolchain is:
+
+- Python 3 runtime and package tooling.
+- C and C++ toolchains, with LLVM/Clang as the first compiler target.
+- Git for source control and GitHub workflows.
+- CMake and Make for project builds.
+- Debugging tools and system headers/SDK.
+- A native infinitOS code editor and, later, an integrated development environment (IDE).
+- An infinit Store developer category for installing supported SDKs and tools.
+
+These are roadmap targets, not currently available commands or installed packages. Each tool must be ported or built for infinitOS and packaged for its architecture (x64 or x32). The future ARM64 mobile edition will need its own compatible toolchain.
+
+**Xcode is macOS-only** and cannot be installed natively on infinitOS or Windows. For a Windows-style development experience, infinitOS can aim for an integrated IDE with editing, project management, build, run and debugging features. Visual Studio and VS Code are useful references, but their existing desktop versions are not automatically compatible with this new OS.
+
+Windows .exe developer tools may become usable only after the separate PE/Win32 compatibility layer is developed; compatibility will vary by application.
 ## Default applications and visual identity
 
 The planned standard desktop includes these built-in applications, installed by default:
