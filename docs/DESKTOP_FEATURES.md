@@ -2,18 +2,18 @@
 
 ## Languages
 - First supported interface languages: French (fr-FR) and English (en-US).
-- A language selector belongs in Settings and in the top-bar quick controls.
+- The language selector belongs exclusively in Settings (Settings > Language); it must not appear in the top menu bar or quick controls.
 - All system-owned strings must use translation keys; do not hardcode visible text in each app.
 - Store the selected locale in user settings and apply it without rebooting.
 - Provide a safe fallback to English when a translation key is missing.
 - Dates, times, number formats and keyboard layouts must follow the selected locale independently.
-- The current kernel preview only draws a fixed FR label. There is no settings service, input handling, translation catalog or persistent preferences yet.
+- The current kernel preview has no language selector, settings service, input handling, translation catalog or persistent preferences yet.
 
 ## Top menu bar
-- Persistent translucent top bar inspired by desktop menu bars, with infinitOS identity, app menus, quick controls and a clock.
-- Quick controls planned: language, Wi-Fi/network, sound, battery/power, notifications and Gaming Mode.
+- Persistent translucent top bar inspired by desktop menu bars, with infinitOS identity, app menus, system quick controls and a clock.
+- Quick controls planned: Wi-Fi/network, sound, battery/power, notifications and Gaming Mode. Do not put a language selector or language shortcut here.
 - Clock must use the system real-time clock/time service and user-selected 12/24-hour format.
-- Current preview draws static menu labels and placeholders (FR, WIFI, SOUND, --:--). They are not interactive and do not report actual device state.
+- Current preview draws static menu labels and placeholders (WIFI, SOUND, --:--). They are not interactive and do not report actual device state.
 
 ## Gaming Mode
 - User can enable/disable Gaming Mode from the top bar quick controls and Settings.
@@ -25,7 +25,7 @@
 
 ## Implementation order
 1. Add keyboard and pointer input support plus a window/event system.
-2. Add locale catalogs and a user settings service; implement FR/EN switching and persistence.
+2. Add locale catalogs and a user settings service; implement FR/EN switching only through Settings and persist the choice.
 3. Add a real clock/RTC and status providers for network, audio and battery.
 4. Implement the quick-controls popover and Gaming Mode state service.
 5. Connect Gaming Mode to scheduler and power-management policies, with tests.
