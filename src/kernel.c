@@ -353,7 +353,8 @@ void kmain(void) {
     } else {
         serial_write("No framebuffer returned by bootloader.\r\n");
     }
-    serial_write("PS/2 keyboard polling active. Press F1 for terminal.\\r\\n");
+    serial_write("PS/2 keyboard polling active. Press F1 for terminal.\\r
+");
     for (;;) {
         keyboard_poll();
         __asm__ volatile ("pause");
