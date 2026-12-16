@@ -187,10 +187,10 @@ static void desktop(void) {
         text(w-55,12,"--:--",0x001d3553,1);
     }
     /* Desktop shortcuts down the left edge. */
-    const char *side[4]={"MY PC","TRASH","DOCUMENTS","BROWSER"};
-    for(int i=0;i<4;i++) {
-        uint64_t sy=58+(uint64_t)i*76;
-        rect(13,sy,30,25,(uint32_t[]){0x003eacd9,0x00b8e4f3,0x007ac5e8,0x003dba9a}[i]);
+    const char *side[5]={"BROWSER","STORE","FILES","TERMINAL","SETTINGS"};
+    for(int i=0;i<5;i++) {
+        uint64_t sy=54+(uint64_t)i*70;
+        rect(13,sy,30,25,(uint32_t[]){0x003eacd9,0x00b8e4f3,0x007ac5e8,0x003dba9a,0x007b68c8}[i]);
         rect(17,sy+4,22,17,0x00dff5ff);
         text(8,sy+31,side[i],0x00ffffff,1);
     }
@@ -438,6 +438,14 @@ static void mouse_click(void) {
         desktop_redraw(); return;
     }
     uint64_t w=fb->width,h=fb->height;
+    /* Vertical launcher shortcuts. */
+    for(int i=0;i<5;i++) {
+        int sy=54+i*70;
+        if(mouse_x>=8 && mouse_x<52 && mouse_y>=sy && mouse_y<sy+48) {
+            active_app=(int[]){0,1,4,2,3}[i];
+            window_x=-1; window_y=-1; window_dragging=0; desktop_redraw(); return;
+        }
+    }
     uint64_t pw=w*3/5,ph=h*3/4,px=(w-pw)/2,py=(h-ph)/2+22;
     if(pw<260){px=12;pw=w>24?w-24:w;}
     if(ph<150){py=70;ph=h>120?h-170:40;}
