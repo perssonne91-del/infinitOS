@@ -33,9 +33,15 @@ static void serial_init(void) {
     outb(0x3FC, 0x0B);
 }
 
+static inline uint8_t inb(uint16_t port) {
+    uint8_t value;
+    __asm__ volatile ("inb %1, %0" : "=a"(value) : "Nd"(port));
+    return value;
+}
+
 static void serial_write(const char *s) {
     while (*s) {
-        while (!({ uint8_t v; __asm__ volatile ("inb %1, %0" : "=a"(v) : "Nd"(0x3FD)); v; } & 0x20)) {
+        while ((inb(0x3FD) & 0x20) == 0) {
             /* Wait for the UART transmit buffer. */
         }
         outb(0x3F8, (uint8_t)*s++);
