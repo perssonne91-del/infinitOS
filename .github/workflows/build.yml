@@ -34,8 +34,8 @@ jobs:
         run: |
           test -s build/infinitOS.iso
           xorriso -indev build/infinitOS.iso -report_el_torito as_mkisofs
-          xorriso -indev build/infinitOS.iso -find /boot/kernel.elf -type f -print | grep -F "/boot/kernel.elf"
-          xorriso -indev build/infinitOS.iso -find /EFI/BOOT/BOOTX64.EFI -type f -print | grep -F "/EFI/BOOT/BOOTX64.EFI"
+          xorriso -indev build/infinitOS.iso -ls /boot | grep -F "kernel.elf"
+          xorriso -indev build/infinitOS.iso -ls /EFI/BOOT | grep -F "BOOTX64.EFI"
           sha256sum build/infinitOS.iso | tee build/infinitOS.iso.sha256
 
       - name: Smoke-test optical boot in QEMU
