@@ -150,7 +150,7 @@ static void desktop(void) {
     text(42,13,"INFINITOS",0x00ffffff,2);
     text(w>420?w-190:10,15,"SYSTEM READY",0x00b8c7e8,1);
     /* welcome panel */
-    uint64_t pw=w*3/5, ph=h*2/5, px=(w-pw)/2, py=(h-ph)/2-12;
+    uint64_t pw=w*3/5, ph=h*3/4, px=(w-pw)/2, py=(h-ph)/2+8;
     if (pw<260) {px=12;pw=w>24?w-24:w;}
     if (ph<150) {py=55;ph=h>100?h-150:40;}
     rect(px+5,py+7,pw,ph,0x00101825);
@@ -160,32 +160,35 @@ static void desktop(void) {
     circle(px+45,py+47,8,0x00ffffff);
     text(px+76,py+30,"WELCOME TO INFINITOS",0x00ffffff,2);
     text(px+28,py+85,"YOUR NEW DESKTOP STARTS HERE",0x00c5d2e8,1);
-    /* Default app shelf: glass-like cards, with a bright top edge and soft inset. */
-    uint64_t tilew=(pw-52)/5;
-    if (tilew>116) tilew=116;
-    if (tilew<52) tilew=52;
-    uint64_t total=tilew*5+8*4;
-    uint64_t startx=px+(pw>total?(pw-total)/2:8);
-    uint64_t ty=py+ph-76;
-    const char *labels[5]={"BROWSER","STORE","TERMINAL","SETTINGS","FILES"};
-    uint32_t colors[5]={0x004b8fe8,0x0035a9d8,0x002a3040,0x007c8ca8,0x003d91d0};
-    for (int i=0;i<5;i++) {
-        uint64_t tx=startx+(uint64_t)i*(tilew+8);
-        /* card shadow, glass body and subtle highlight */
-        rect(tx+2,ty+3,tilew,58,0x00101825);
-        rect(tx,ty,tilew,58,0x00404d65);
+    /* Nine default-app launch tiles (visual preview only; input and app runtime are not implemented yet). */
+    const char *labels[9]={"BROWSER","STORE","TERMINAL","SETTINGS","FILES","THEME","VIBZ","CALCULATOR","INFINIT SECURITY"};
+    uint32_t colors[9]={0x004b8fe8,0x0035a9d8,0x002a3040,0x007c8ca8,0x003d91d0,0x007b68c8,0x00c34c86,0x0084a96b,0x00c47a45};
+    uint64_t gap=8, tilew=(pw-32-gap*2)/3, tileh=48;
+    uint64_t gridw=tilew*3+gap*2;
+    uint64_t startx=px+(pw>gridw?(pw-gridw)/2:8);
+    uint64_t starty=py+ph-3*tileh-2*gap-12;
+    for (int i=0;i<9;i++) {
+        uint64_t tx=startx+(uint64_t)(i%3)*(tilew+gap);
+        uint64_t ty=starty+(uint64_t)(i/3)*(tileh+gap);
+        rect(tx+2,ty+3,tilew,tileh,0x00101825);
+        rect(tx,ty,tilew,tileh,0x00404d65);
         rect(tx+1,ty+1,tilew-2,2,0x0096b8df);
-        rect(tx+4,ty+4,tilew-8,50,0x00303e59);
-        uint64_t ix=tx+(tilew-28)/2;
-        rect(ix,ty+8,28,25,colors[i]);
-        rect(ix+3,ty+11,22,2,0x00dceaff);
-        if (i==0) { circle(ix+14,ty+20,7,0x00d7f0ff); rect(ix+11,ty+17,6,6,0x004b8fe8); }
-        if (i==1) { rect(ix+6,ty+15,16,10,0x00dceaff); rect(ix+9,ty+12,10,3,0x00dceaff); }
-        if (i==2) { rect(ix+5,ty+13,18,2,0x00ffffff); rect(ix+5,ty+18,12,2,0x00ffffff); rect(ix+17,ty+22,6,2,0x00ffffff); }
-        if (i==3) { circle(ix+14,ty+20,8,0x00aebdd0); circle(ix+14,ty+20,3,0x00303e59); }
-        if (i==4) { rect(ix+4,ty+14,20,13,0x008fd0ff); rect(ix+4,ty+12,10,3,0x00c5e8ff); }
-        uint64_t labelx=tx+(tilew>48?(tilew-48)/2:2);
-        text(labelx,ty+40,labels[i],0x00ffffff,1);
+        rect(tx+4,ty+4,tilew-8,tileh-8,0x00303e59);
+        uint64_t ix=tx+(tilew-24)/2;
+        rect(ix,ty+7,24,18,colors[i]);
+        rect(ix+3,ty+9,18,2,0x00dceaff);
+        if (i==0) circle(ix+12,ty+16,6,0x00d7f0ff);
+        if (i==1) { rect(ix+5,ty+13,14,8,0x00dceaff); rect(ix+8,ty+10,8,3,0x00dceaff); }
+        if (i==2) { rect(ix+4,ty+12,16,2,0x00ffffff); rect(ix+4,ty+17,11,2,0x00ffffff); }
+        if (i==3) { circle(ix+12,ty+16,7,0x00aebdd0); circle(ix+12,ty+16,3,0x00303e59); }
+        if (i==4) { rect(ix+4,ty+13,16,10,0x008fd0ff); rect(ix+4,ty+11,9,3,0x00c5e8ff); }
+        if (i==5) circle(ix+12,ty+16,7,0x00e0d4ff);
+        if (i==6) circle(ix+12,ty+16,7,0x00ffd5e8);
+        if (i==7) { rect(ix+4,ty+10,16,13,0x00e6f4d8); rect(ix+7,ty+12,2,2,0x00406030); rect(ix+15,ty+12,2,2,0x00406030); }
+        if (i==8) { rect(ix+5,ty+10,14,13,0x00ffe1c9); rect(ix+10,ty+13,4,7,0x007a3b20); }
+        uint64_t labelw=(uint64_t)6;
+        (void)labelw;
+        text(tx+6,ty+32,labels[i],0x00ffffff,1);
     }
     /* translucent-style centered dock */
     uint64_t dockw=260, dockx=(w-dockw)/2, docky=h>62?h-54:0;
