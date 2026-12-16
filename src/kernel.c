@@ -143,7 +143,7 @@ static void desktop(void) {
         uint32_t shade=(uint32_t)(22 + (y*22/(h?h:1)));
         rect(0,y,w,4,(shade<<16)|((shade+8)<<8)|(shade+28));
     }
-    /* macOS-inspired top menu bar preview: localization, quick controls and gaming toggle are visual placeholders until input/settings services exist. */
+    /* Desktop status bar. Network, audio and clock remain unavailable until their drivers/services exist. */
     rect(0,0,w,44,0x00202a3b);
     rect(0,43,w,1,0x006f829f);
     circle(22,21,9,0x007b8cff);
@@ -171,7 +171,7 @@ static void desktop(void) {
     circle(px+45,py+47,8,0x00ffffff);
     text(px+76,py+30,"WELCOME TO INFINITOS",0x00ffffff,2);
     text(px+28,py+85,"YOUR NEW DESKTOP STARTS HERE",0x00c5d2e8,1);
-    /* Nine default-app launch tiles (visual preview only; input and app runtime are not implemented yet). */
+    /* Default application shortcuts are still placeholders pending their app runtime. */
     const char *labels[9]={"BROWSER","STORE","TERMINAL","SETTINGS","FILES","THEME","VIBZ","CALCULATOR","INFINIT SECURITY"};
     uint32_t colors[9]={0x004b8fe8,0x0035a9d8,0x002a3040,0x007c8ca8,0x003d91d0,0x007b68c8,0x00c34c86,0x0084a96b,0x00c47a45};
     uint64_t gap=8, tilew=(pw-32-gap*2)/3, tileh=48;
@@ -214,6 +214,113 @@ static void desktop(void) {
     text(12,h>22?h-20:0,"INFINITOS  |  EARLY PREVIEW",0x00c5d2e8,1);
 }
 
+
+/* Real polling PS/2 keyboard input (set-1 scancodes), with a small built-in
+ * recovery/debug terminal. This is deliberately limited to legacy PS/2 input;
+ * USB HID and laptop I2C-HID touchpads need separate drivers. */
+static int terminal_open;
+static int left_shift, right_shift;
+static char terminal_line[96];
+static size_t terminal_length;
+static const char *terminal_output = "Type HELP for commands.";
+static const char *keymap[2][58] = {
+    {
+        [2]="1",[3]="2",[4]="3",[5]="4",[6]="5",[7]="6",[8]="7",[9]="8",[10]="9",[11]="0",
+        [12]="-",[13]="=",[14]="",[15]="",
+        [16]="Q",[17]="W",[18]="E",[19]="R",[20]="T",[21]="Y",[22]="U",[23]="I",[24]="O",[25]="P",
+        [26]="[",[27]="]",[28]="",[30]="A",[31]="S",[32]="D",[33]="F",[34]="G",[35]="H",
+        [36]="J",[37]="K",[38]="L",[39]=";",[40]="'",[41]="`",
+        [43]="\\",[44]="Z",[45]="X",[46]="C",[47]="V",[48]="B",[49]="N",[50]="M",
+        [51]=",",[52]=".",[53]="/",[57]=" "
+    },
+    {
+        [2]="!",[3]="@",[4]="#",[5]="$",[6]="%",[7]="^",[8]="&",[9]="*",[10]="(",[11]=")",
+        [12]="_",[13]="+",[16]="Q",[17]="W",[18]="E",[19]="R",[20]="T",[21]="Y",[22]="U",[23]="I",[24]="O",[25]="P",
+        [26]="{",[27]="}",[30]="A",[31]="S",[32]="D",[33]="F",[34]="G",[35]="H",
+        [36]="J",[37]="K",[38]="L",[39]=":",[40]="\"",[41]="~",
+        [43]="|",[44]="Z",[45]="X",[46]="C",[47]="V",[48]="B",[49]="N",[50]="M",
+        [51]="<",[52]=">",[53]="?",[57]=" "
+    }
+};
+
+static int string_equal(const char *a, const char *b) {
+    while (*a && *b && *a == *b) { ++a; ++b; }
+    return *a == 0 && *b == 0;
+}
+static void terminal_draw(void) {
+    if (!fb || !terminal_open) return;
+    uint64_t w = fb->width > 540 ? 520 : fb->width - 16;
+    uint64_t x = (fb->width - w) / 2;
+    uint64_t y = 62;
+    rect(x, y, w, 174, 0x00101825);
+    rect(x, y, w, 3, 0x007b8cff);
+    text(x + 12, y + 12, "INFINITOS TERMINAL", 0x00ffffff, 1);
+    text(x + 12, y + 34, "HELP  ABOUT  VERSION  CLEAR  EXIT", 0x00a9c5e5, 1);
+    text(x + 12, y + 62, terminal_output, 0x00dce7f5, 1);
+    text(x + 12, y + 94, ">", 0x007b8cff, 1);
+    text(x + 24, y + 94, terminal_line, 0x00ffffff, 1);
+    text(x + 12, y + 146, "F1 CLOSE TERMINAL  |  ENTER RUN COMMAND", 0x008fa2bd, 1);
+}
+static void terminal_command(void) {
+    if (string_equal(terminal_line, "HELP")) {
+        terminal_output = "Commands: HELP ABOUT VERSION CLEAR EXIT";
+    } else if (string_equal(terminal_line, "ABOUT")) {
+        terminal_output = "Independent infinitOS x86-64 kernel.";
+    } else if (string_equal(terminal_line, "VERSION")) {
+        terminal_output = "infinitOS x64 development build.";
+    } else if (string_equal(terminal_line, "CLEAR")) {
+        terminal_output = "Terminal cleared.";
+    } else if (string_equal(terminal_line, "EXIT")) {
+        terminal_open = 0;
+        terminal_length = 0;
+        terminal_line[0] = 0;
+        desktop();
+        return;
+    } else if (terminal_length == 0) {
+        terminal_output = "Type HELP for commands.";
+    } else {
+        terminal_output = "Unknown command. Type HELP.";
+    }
+    serial_write("infinitOS terminal command: ");
+    serial_write(terminal_line);
+    serial_write("\r\n");
+    terminal_length = 0;
+    terminal_line[0] = 0;
+    terminal_draw();
+}
+static void keyboard_handle(uint8_t sc) {
+    if (sc == 0x2a) { left_shift = 1; return; }
+    if (sc == 0xaa) { left_shift = 0; return; }
+    if (sc == 0x36) { right_shift = 1; return; }
+    if (sc == 0xb6) { right_shift = 0; return; }
+    if (sc & 0x80) return;
+    if (sc == 0x3b) {
+        terminal_open = !terminal_open;
+        terminal_length = 0;
+        terminal_line[0] = 0;
+        if (terminal_open) terminal_draw(); else desktop();
+        return;
+    }
+    if (!terminal_open) return;
+    if (sc == 0x1c) { terminal_command(); return; }
+    if (sc == 0x0e) {
+        if (terminal_length) terminal_line[--terminal_length] = 0;
+        terminal_draw();
+        return;
+    }
+    if (sc < 58 && keymap[left_shift || right_shift][sc] &&
+        keymap[left_shift || right_shift][sc][0] &&
+        terminal_length + 1 < sizeof terminal_line) {
+        terminal_line[terminal_length++] = keymap[left_shift || right_shift][sc][0];
+        terminal_line[terminal_length] = 0;
+        terminal_draw();
+    }
+}
+static void keyboard_poll(void) {
+    /* Status bit 0 means the controller has a byte ready. */
+    if (inb(0x64) & 1u) keyboard_handle(inb(0x60));
+}
+
 __attribute__((noreturn))
 void kmain(void) {
     serial_init();
@@ -230,5 +337,9 @@ void kmain(void) {
     } else {
         serial_write("No framebuffer returned by bootloader.\r\n");
     }
-    for (;;) __asm__ volatile ("cli; hlt");
+    serial_write("PS/2 keyboard polling active. Press F1 for terminal.\\r\\n");
+    for (;;) {
+        keyboard_poll();
+        __asm__ volatile ("pause");
+    }
 }
