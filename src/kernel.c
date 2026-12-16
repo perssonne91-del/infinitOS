@@ -143,16 +143,28 @@ static void desktop(void) {
         uint32_t shade=(uint32_t)(22 + (y*22/(h?h:1)));
         rect(0,y,w,4,(shade<<16)|((shade+8)<<8)|(shade+28));
     }
-    /* top system bar */
-    rect(0,0,w,38,0x00101825);
-    circle(23,19,9,0x007b8cff);
-    circle(23,19,4,0x00ffffff);
-    text(42,13,"INFINITOS",0x00ffffff,2);
-    text(w>420?w-190:10,15,"SYSTEM READY",0x00b8c7e8,1);
+    /* macOS-inspired top menu bar preview: localization, quick controls and gaming toggle are visual placeholders until input/settings services exist. */
+    rect(0,0,w,44,0x00202a3b);
+    rect(0,43,w,1,0x006f829f);
+    circle(22,21,9,0x007b8cff);
+    circle(22,21,4,0x00ffffff);
+    text(39,14,"INFINITOS",0x00ffffff,1);
+    text(112,17,"FILE",0x00dce7f5,1);
+    text(148,17,"EDIT",0x00dce7f5,1);
+    text(184,17,"VIEW",0x00dce7f5,1);
+    text(224,17,"GAME",0x00dce7f5,1);
+    text(270,17,"HELP",0x00dce7f5,1);
+    if (w>360) {
+        text(w-178,17,"FR",0x00ffffff,1);
+        text(w-146,17,"WIFI",0x00dce7f5,1);
+        text(w-108,17,"SOUND",0x00dce7f5,1);
+        text(w-58,17,"--:--",0x00ffffff,1);
+    }
+    text(14,52,"GAME MODE: OFF",0x00b8c7e8,1);
     /* welcome panel */
-    uint64_t pw=w*3/5, ph=h*3/4, px=(w-pw)/2, py=(h-ph)/2+8;
+    uint64_t pw=w*3/5, ph=h*3/4, px=(w-pw)/2, py=(h-ph)/2+22;
     if (pw<260) {px=12;pw=w>24?w-24:w;}
-    if (ph<150) {py=55;ph=h>100?h-150:40;}
+    if (ph<150) {py=70;ph=h>120?h-170:40;}
     rect(px+5,py+7,pw,ph,0x00101825);
     rect(px,py,pw,ph,0x00232f49);
     rect(px,py,pw,3,0x007b8cff);
