@@ -22,6 +22,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang lld make xorriso mtools nasm qemu-system-x86
 
+      - name: Test host-side PE64 inspection library
+        run: |
+          clang -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            src/compat/pe64.c tests/pe64_test.c -o build-pe64-tests
+          ./build-pe64-tests
+
       - name: Get Limine bootloader
         run: |
           git clone --depth=1 --branch=v8.x-binary https://github.com/limine-bootloader/limine.git
