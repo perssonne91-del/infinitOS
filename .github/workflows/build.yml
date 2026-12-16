@@ -17,10 +17,10 @@ jobs:
       - name: Checkout infinitOS
         uses: actions/checkout@v4
 
-      - name: Install build tools
+      - name: Install build and boot-test tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld make xorriso mtools nasm
+          sudo apt-get install -y clang lld make xorriso mtools nasm qemu-system-x86
 
       - name: Get Limine bootloader
         run: |
@@ -30,10 +30,32 @@ jobs:
       - name: Build bootable ISO
         run: make iso
 
+      - name: Smoke-test boot in QEMU
+        run: |
+          set +e
+          timeout 20s qemu-system-x86_64 \
+            -machine q35 \
+            -m 512M \
+            -cdrom build/infinitOS.iso \
+            -boot d \
+            -display none \
+            -serial file:build/qemu-serial.log \
+            -no-reboot \
+            -no-shutdown
+          qemu_status=$?
+          set -e
+          if [ "$qemu_status" -ne 124 ] && [ "$qemu_status" -ne 0 ]; then
+            echo "QEMU exited unexpectedly with status $qemu_status"
+            cat build/qemu-serial.log || true
+            exit 1
+          fi
+          grep -F "infinitOS x86_64 kernel starting" build/qemu-serial.log
+          grep -F "Framebuffer desktop rendered." build/qemu-serial.log
+
       - name: Upload ISO
         uses: actions/upload-artifact@v4
         with:
-          name: infinitOS-iso
+          name: infinitOS-x64-iso
           path: build/infinitOS.iso
           if-no-files-found: error
           retention-days: 14
