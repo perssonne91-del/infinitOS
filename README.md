@@ -10,8 +10,9 @@ infinitOS will have two clearly separated editions, with the architecture printe
 
 - **infinitOS x64** — for compatible Intel/AMD x86-64 processors. This is the first development target.
 - **infinitOS x32** — a separate 32-bit IA-32 build intended for compatible older PCs, including some Intel Atom models.
+- **infinitOS Mobile (future)** — a separate ARM64 edition for selected Android phones. This is a long-term goal and will require device-specific boot support, hardware drivers, and an unlockable bootloader. It will not be installable on every Android phone.
 
-The x32 edition is a separate project milestone, not a mode that can be enabled in the x64 ISO. It will need its own 32-bit kernel build, boot configuration, memory limits and hardware testing. Not every Intel Atom is 32-bit: some Atom models support x86-64, so compatibility will be checked by the exact processor model. The x32 edition will be attempted after the x64 foundation is stable.
+The x32 edition is a separate project milestone, not a mode that can be enabled in the x64 ISO. The future Mobile edition will also be a separate ARM64 port, not the PC ISO copied onto a phone. It will need its own 32-bit kernel build, boot configuration, memory limits and hardware testing. Not every Intel Atom is 32-bit: some Atom models support x86-64, so compatibility will be checked by the exact processor model. The x32 edition will be attempted after the x64 foundation is stable.
 
 ## Current milestone
 
@@ -25,6 +26,7 @@ The x32 edition is a separate project milestone, not a mode that can be enabled 
 - [ ] Native GPU drivers and gaming stack.
 - [ ] PE loader and Win32 compatibility for Windows .exe applications.
 - [ ] Installer, disk partitioning, recovery and signed updates.
+- [ ] Future infinitOS Mobile ARM64 port for selected Android phone models (separate project after the PC editions).
 
 ## Desktop preview
 
