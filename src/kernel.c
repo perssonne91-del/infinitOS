@@ -1,5 +1,5 @@
 #include <stdint.h>
-#include <stddef.h>
+#include <stddef.h>\n#include "mm/pmm.h"\n#include "mm/vmm.h"
 
 #define USED __attribute__((used))
 #define SECTION(x) __attribute__((section(x)))
@@ -49,7 +49,23 @@ static volatile uint64_t requests_end[2] = {
     0xadc0e0531bb10d03, 0x9572709f31764c62
 };
 
-static inline void outb(uint16_t port, uint8_t value) {
+
+struct limine_memmap_entry { uint64_t base, length, type; };
+struct limine_memmap_response { uint64_t revision, entry_count; struct limine_memmap_entry **entries; };
+struct limine_memmap_request { uint64_t id[4]; uint64_t revision; struct limine_memmap_response *response; };
+struct limine_hhdm_response { uint64_t revision, offset; };
+struct limine_hhdm_request { uint64_t id[4]; uint64_t revision; struct limine_hhdm_response *response; };
+USED SECTION(".limine_requests")
+static volatile struct limine_memmap_request memmap_request = {
+    .id={0xc7b1dd30df4c8b88,0x0a82e883a194f07b,0x67cf3d9d378a806f,0xe304acdfc50c3c62}, .revision=0, .response=NULL
+};
+USED SECTION(".limine_requests")
+static volatile struct limine_hhdm_request hhdm_request = {
+    .id={0xc7b1dd30df4c8b88,0x0a82e883a194f07b,0x48dcf1cb8ad2b852,0x63984e959a98244b}, .revision=0, .response=NULL
+};
+static pmm_region boot_regions[128];
+static vmm_space initial_user_space;
+\nstatic inline void outb(uint16_t port, uint8_t value) {
     __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
 }
 static inline uint8_t inb(uint16_t port) {
