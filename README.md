@@ -52,6 +52,7 @@ Pushes to `main` trigger GitHub Actions. The workflow runs PE64 parser unit test
 - [Security model](docs/SECURITY.md)
 - [Task Manager, hardware and gaming compatibility](docs/TASK_MANAGER_AND_COMPATIBILITY.md)
 - [Desktop language, top bar and Gaming Mode](docs/DESKTOP_FEATURES.md)
+- [Run infinitOS in UTM](docs/UTM.md)
 
 ## License
 
