@@ -340,6 +340,111 @@ static void keyboard_poll(void) {
     if (inb(0x64) & 1u) keyboard_handle(inb(0x60));
 }
 
+
+/* Polled PS/2 auxiliary-port mouse driver (3-byte packets). */
+static int mouse_available;
+static uint8_t mouse_packet[3];
+static unsigned mouse_packet_index;
+static int mouse_x, mouse_y;
+static uint8_t mouse_buttons;
+static int active_app = -1;
+static const char *app_names[9] = {
+    "INFINIT BROWSER","INFINIT STORE","TERMINAL","SETTINGS","FILES",
+    "INFINIT THEME","VIBZ MUSIC","CALCULATOR","INFINIT SECURITY"
+};
+static void ps2_wait_write(void) { for (unsigned i=0;i<100000;i++) if (!(inb(0x64)&2u)) return; }
+static void ps2_wait_read(void) { for (unsigned i=0;i<100000;i++) if (inb(0x64)&1u) return; }
+static void mouse_write(uint8_t value) {
+    ps2_wait_write(); outb(0x64,0xD4); ps2_wait_write(); outb(0x60,value);
+}
+static uint8_t mouse_read(void) { ps2_wait_read(); return inb(0x60); }
+static void mouse_init(void) {
+    ps2_wait_write(); outb(0x64,0xA8); /* enable auxiliary port */
+    ps2_wait_write(); outb(0x64,0x20);
+    uint8_t cfg=mouse_read();
+    ps2_wait_write(); outb(0x64,0x60); ps2_wait_write(); outb(0x60,(uint8_t)(cfg|2u));
+    mouse_write(0xF4);
+    if (mouse_read()==0xFA) {
+        mouse_available=1;
+        mouse_x=(int)(fb?fb->width/2:320);
+        mouse_y=(int)(fb?fb->height/2:240);
+    }
+}
+static void app_draw(void) {
+    if (!fb || active_app<0) return;
+    uint64_t w=fb->width>560?520:fb->width-24, h=fb->height>360?270:fb->height-100;
+    uint64_t x=(fb->width-w)/2, y=(fb->height-h)/2;
+    rect(x+5,y+6,w,h,0x00101825); rect(x,y,w,h,0x00dce8f8);
+    rect(x,y,w,34,0x00c5d5eb); rect(x,y+33,w,1,0x008da7c6);
+    text(x+12,y+13,app_names[active_app],0x001b2940,1);
+    rect(x+w-30,y+7,20,20,0x00e65f70);
+    text(x+w-24,y+13,"X",0x00ffffff,1);
+    if(active_app==2) {
+        rect(x+12,y+48,w-24,h-60,0x00101825);
+        text(x+24,y+62,"INFINITOS TERMINAL",0x00ffffff,1);
+        text(x+24,y+88,"PRESS F1 TO USE THE COMMAND LINE",0x00c5d2e8,1);
+    } else {
+        text(x+24,y+66,"APPLICATION PREVIEW",0x00304058,2);
+        text(x+24,y+104,"This app window is now clickable.",0x00304058,1);
+        text(x+24,y+126,"More features will be implemented next.",0x00304058,1);
+    }
+}
+static void cursor_draw(void) {
+    if(!fb) return;
+    rect((uint64_t)(mouse_x<0?0:mouse_x),(uint64_t)(mouse_y<0?0:mouse_y),2,13,0x00ffffff);
+    rect((uint64_t)(mouse_x<0?0:mouse_x),(uint64_t)(mouse_y<0?0:mouse_y),9,2,0x000b1730);
+    for(int i=1;i<8;i++) rect((uint64_t)(mouse_x+i),(uint64_t)(mouse_y+i),1,1,0x000b1730);
+}
+static void desktop_redraw(void) {
+    if(!fb) return;
+    desktop();
+    if(active_app>=0) app_draw();
+    if(terminal_open) terminal_draw();
+    cursor_draw();
+}
+static void mouse_click(void) {
+    if(!fb) return;
+    if(active_app>=0) {
+        uint64_t w=fb->width>560?520:fb->width-24, h=fb->height>360?270:fb->height-100;
+        uint64_t x=(fb->width-w)/2, y=(fb->height-h)/2;
+        if(mouse_x>=(int)(x+w-34) && mouse_x<(int)(x+w) && mouse_y>=(int)y && mouse_y<(int)(y+34)) active_app=-1;
+        desktop_redraw(); return;
+    }
+    uint64_t w=fb->width,h=fb->height;
+    uint64_t pw=w*3/5,ph=h*3/4,px=(w-pw)/2,py=(h-ph)/2+22;
+    if(pw<260){px=12;pw=w>24?w-24:w;}
+    if(ph<150){py=70;ph=h>120?h-170:40;}
+    uint64_t gap=8,tilew=(pw-32-gap*2)/3,tileh=48;
+    uint64_t gridw=tilew*3+gap*2,startx=px+(pw>gridw?(pw-gridw)/2:8);
+    uint64_t starty=py+ph-3*tileh-2*gap-12;
+    for(int i=0;i<9;i++){
+        int tx=(int)(startx+(uint64_t)(i%3)*(tilew+gap));
+        int ty=(int)(starty+(uint64_t)(i/3)*(tileh+gap));
+        if(mouse_x>=tx && mouse_x<tx+(int)tilew && mouse_y>=ty && mouse_y<ty+(int)tileh) {
+            active_app=i; desktop_redraw(); return;
+        }
+    }
+}
+static void mouse_poll(void) {
+    if(!mouse_available) return;
+    uint8_t status=inb(0x64);
+    if(!(status&1u) || !(status&0x20u)) return;
+    uint8_t b=inb(0x60);
+    if(mouse_packet_index==0 && !(b&0x08u)) return;
+    mouse_packet[mouse_packet_index++]=b;
+    if(mouse_packet_index<3) return;
+    mouse_packet_index=0;
+    int dx=(int)(int8_t)mouse_packet[1], dy=(int)(int8_t)mouse_packet[2];
+    int nx=mouse_x+dx, ny=mouse_y-dy;
+    if(nx<0) nx=0; if(ny<0) ny=0;
+    if(fb && nx>=(int)fb->width) nx=(int)fb->width-1;
+    if(fb && ny>=(int)fb->height) ny=(int)fb->height-1;
+    uint8_t buttons=mouse_packet[0]&7u;
+    if(nx!=mouse_x || ny!=mouse_y) { mouse_x=nx; mouse_y=ny; desktop_redraw(); }
+    if((buttons&1u) && !(mouse_buttons&1u)) mouse_click();
+    mouse_buttons=buttons;
+}
+
 __attribute__((noreturn))
 void kmain(void) {
     serial_init();
@@ -356,9 +461,13 @@ void kmain(void) {
     } else {
         serial_write("No framebuffer returned by bootloader.\r\n");
     }
+    mouse_init();
+    if(mouse_available) { serial_write("PS/2 mouse active.\\r\\n"); cursor_draw(); }
+    else serial_write("PS/2 mouse unavailable.\\r\\n");
     serial_write("PS/2 keyboard polling active. Press F1 for terminal.\\r\\n");
     for (;;) {
         keyboard_poll();
+        mouse_poll();
         __asm__ volatile ("pause");
     }
 }
