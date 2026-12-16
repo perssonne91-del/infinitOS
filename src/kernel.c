@@ -1,5 +1,7 @@
 #include <stdint.h>
-#include <stddef.h>\n#include "mm/pmm.h"\n#include "mm/vmm.h"
+#include <stddef.h>
+#include "mm/pmm.h"
+#include "mm/vmm.h"
 
 #define USED __attribute__((used))
 #define SECTION(x) __attribute__((section(x)))
