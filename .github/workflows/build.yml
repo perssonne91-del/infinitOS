@@ -30,32 +30,54 @@ jobs:
       - name: Build bootable ISO
         run: make iso
 
-      - name: Smoke-test boot in QEMU
+      - name: Validate ISO image and boot entries
+        run: |
+          test -s build/infinitOS.iso
+          xorriso -indev build/infinitOS.iso -report_el_torito as_mkisofs
+          xorriso -indev build/infinitOS.iso -find /boot/kernel.elf -type f -print | grep -F "/boot/kernel.elf"
+          xorriso -indev build/infinitOS.iso -find /EFI/BOOT/BOOTX64.EFI -type f -print | grep -F "/EFI/BOOT/BOOTX64.EFI"
+          sha256sum build/infinitOS.iso | tee build/infinitOS.iso.sha256
+
+      - name: Smoke-test optical boot in QEMU
         run: |
           set +e
           timeout 20s qemu-system-x86_64 \
-            -machine q35 \
-            -m 512M \
-            -cdrom build/infinitOS.iso \
-            -boot d \
-            -display none \
-            -serial file:build/qemu-serial.log \
-            -no-reboot \
-            -no-shutdown
+            -machine q35 -m 512M -cdrom build/infinitOS.iso -boot d \
+            -display none -serial file:build/qemu-cd-serial.log -no-reboot -no-shutdown
           qemu_status=$?
           set -e
           if [ "$qemu_status" -ne 124 ] && [ "$qemu_status" -ne 0 ]; then
-            echo "QEMU exited unexpectedly with status $qemu_status"
-            cat build/qemu-serial.log || true
+            echo "QEMU optical boot failed with status $qemu_status"
+            cat build/qemu-cd-serial.log || true
             exit 1
           fi
-          grep -F "infinitOS x86_64 kernel starting" build/qemu-serial.log
-          grep -F "Framebuffer desktop rendered." build/qemu-serial.log
+          grep -F "infinitOS x86_64 kernel starting" build/qemu-cd-serial.log
+          grep -F "Framebuffer desktop rendered." build/qemu-cd-serial.log
+
+      - name: Smoke-test USB-style raw-image boot in QEMU
+        run: |
+          set +e
+          timeout 20s qemu-system-x86_64 \
+            -machine q35 -m 512M \
+            -drive file=build/infinitOS.iso,format=raw,if=ide \
+            -boot c -display none \
+            -serial file:build/qemu-usb-serial.log -no-reboot -no-shutdown
+          qemu_status=$?
+          set -e
+          if [ "$qemu_status" -ne 124 ] && [ "$qemu_status" -ne 0 ]; then
+            echo "QEMU raw-image boot failed with status $qemu_status"
+            cat build/qemu-usb-serial.log || true
+            exit 1
+          fi
+          grep -F "infinitOS x86_64 kernel starting" build/qemu-usb-serial.log
+          grep -F "Framebuffer desktop rendered." build/qemu-usb-serial.log
 
       - name: Upload ISO
         uses: actions/upload-artifact@v4
         with:
           name: infinitOS-x64-iso
-          path: build/infinitOS.iso
+          path: |
+            build/infinitOS.iso
+            build/infinitOS.iso.sha256
           if-no-files-found: error
           retention-days: 14
