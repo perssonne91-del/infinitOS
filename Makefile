@@ -4,7 +4,7 @@ KERNEL := $(BUILD)/kernel.elf
 
 CC := clang
 LD := ld.lld
-CFLAGS := --target=x86_64-unknown-none-elf -std=c11 -O2 -Wall -Wextra -ffreestanding -fno-stack-protector -fno-pic -fno-plt -mno-red-zone -mcmodel=kernel
+CFLAGS := --target=x86_64-unknown-none-elf -std=c11 -O2 -Wall -Wextra -ffreestanding -fno-stack-protector -fno-pic -fno-plt -mno-red-zone -mcmodel=kernel -DINFINITOS_KERNEL -Isrc/mm
 LDFLAGS := -nostdlib -static -z max-page-size=0x1000 -T linker.ld
 
 .PHONY: all clean iso
@@ -13,11 +13,17 @@ all: iso
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/kernel.o: src/kernel.c | $(BUILD)
+$(BUILD)/kernel.o: src/kernel.c src/mm/pmm.h src/mm/vmm.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(KERNEL): $(BUILD)/kernel.o linker.ld
-	$(LD) $(LDFLAGS) -o $@ $(BUILD)/kernel.o
+$(BUILD)/pmm.o: src/mm/pmm.c src/mm/pmm.h | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/vmm.o: src/mm/vmm.c src/mm/vmm.h src/mm/pmm.h | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(KERNEL): $(BUILD)/kernel.o $(BUILD)/pmm.o $(BUILD)/vmm.o linker.ld
+	$(LD) $(LDFLAGS) -o $@ $(BUILD)/kernel.o $(BUILD)/pmm.o $(BUILD)/vmm.o
 
 iso: $(KERNEL)
 	test -d limine
