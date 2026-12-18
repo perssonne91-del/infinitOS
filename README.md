@@ -15,8 +15,8 @@ infinitOS is an original kernel project. It does not use the Linux, Windows or B
 - [x] Freestanding x86-64 C kernel entry and Limine framebuffer request.
 - [x] Static graphical desktop preview with nine default-app tiles.
 - [x] BIOS/UEFI ISO build and QEMU boot smoke tests.
-- [x] Initial host-side PE32+ AMD64 file inspector with bounds/alignment validation and unit tests.
-- [ ] PE image mapping, relocations, imports, dynamic linking and executable process launch.
+- [x] Host-side PE32+ AMD64 inspection, bounded mapping, DIR64 relocations and callback-based imports with tests.
+- [ ] OS process launch, user ABI, dynamic linking and executable process isolation.
 - [ ] Win32 API/runtime compatibility; Windows applications and games are not yet runnable.
 - [ ] CPU exceptions, IDT, timer and safe diagnostics.
 - [ ] Physical/virtual memory managers, heap and kernel/user separation.
@@ -36,7 +36,7 @@ The nine desktop tiles are visual placeholders, not working applications. The cu
 
 ## Windows .exe compatibility
 
-The first real code milestone is a defensive PE32+ AMD64 inspector in `src/compat/pe64.c`, with tests in `tests/pe64_test.c`. It validates DOS/PE signatures, AMD64 architecture, PE32+ headers, section-table bounds, alignment and section ranges. **It does not map, load or execute an EXE.** Execution requires virtual memory, isolated processes, an x86-64 user ABI, relocations, imports, runtime libraries and a Win32 compatibility layer. Compatibility will be incremental and application-tested, never universal by assumption. Epic Games Store/Fortnite are not supported; anti-cheat and publisher support are independent blockers.
+The host-side PE32+ AMD64 loader in `src/compat/pe64_loader.c` validates headers and bounds, maps sections, applies DIR64 relocations and resolves named or ordinal imports through an explicit callback. `tests/pe64_loader_test.c` covers imports, unresolved symbols, malformed tables, relocations and real execution of a small synthetic PE function. **This is not an OS process launcher and does not make Windows applications runnable.** Kernel execution still requires isolated user-mode processes, an x86-64 user ABI, runtime libraries and a Win32 compatibility layer. Compatibility will be incremental and application-tested, never universal by assumption. Epic Games Store/Fortnite are not supported; anti-cheat and publisher support are independent blockers.
 
 ## Security and Secure Boot
 

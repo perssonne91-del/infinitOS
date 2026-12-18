@@ -36,6 +36,8 @@ Vibz Music is planned as an application, not as a copied logo or static shortcut
 
 Windows .exe support is a compatibility project, not a promise that every Windows program will run. The planned sequence is PE/COFF parsing, x86-64 ABI support, process and virtual-memory primitives, a Win32 API subset, then graphics/audio integration. Application compatibility will be tested against a published list. Untrusted Windows programs must run under the same least-privilege sandbox as native apps.
 
+The current host-side loader provides bounded PE32+ mapping, DIR64 relocations and callback-based named/ordinal import resolution. Its tests include execution of a synthetic PE function on the build host. This does not create an infinitOS process, provide Win32, or make an untrusted EXE safe to run; those require the user-mode and isolation milestones above.
+
 ## Live USB and installer
 
 The live environment must boot without mounting or modifying internal disks by default. The installer is a separate privileged application. It must enumerate devices, show exact target identity and size, require explicit confirmation before destructive writes, validate the installation, and provide recovery guidance. Until storage drivers, partitioning, filesystems and boot installation are implemented and tested, there is no safe installer and the ISO must not be presented as installable.
