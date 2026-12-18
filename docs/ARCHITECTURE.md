@@ -26,6 +26,8 @@ The kernel is developed as separate subsystems with narrow interfaces:
 
 No subsystem is considered complete merely because it has a placeholder or a drawn icon. Each needs tests and documented limitations.
 
+The current prototype includes a read-only VFS and ramdisk with case-insensitive path lookup and substring indexing. The terminal exposes `LS`, `FIND` and `CAT` for those registered files. This is a real in-memory file API, not persistent disk storage; AHCI/NVMe, partitions and writable filesystems remain separate milestones.
+
 ## Desktop and applications
 
 The desktop shell will own windows, input focus, compositor surfaces, app launching, notifications and settings integration. Applications will run as user processes, not as privileged kernel code. The default application set is infinit browser, infinit store, Terminal, Settings, Files, infinit Theme and Vibz Music. Each application becomes a real default only after it can launch and perform its stated core function.

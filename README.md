@@ -15,6 +15,7 @@ infinitOS is an original kernel project. It does not use the Linux, Windows or B
 - [x] Freestanding x86-64 C kernel entry and Limine framebuffer request.
 - [x] Static graphical desktop preview with nine default-app tiles.
 - [x] BIOS/UEFI ISO build and QEMU boot smoke tests.
+- [x] Read-only VFS and ramdisk with file index and terminal `LS`/`FIND`/`CAT` commands.
 - [x] Initial host-side PE32+ AMD64 file inspector with bounds/alignment validation and unit tests.
 - [ ] PE image mapping, relocations, imports, dynamic linking and executable process launch.
 - [ ] Win32 API/runtime compatibility; Windows applications and games are not yet runnable.
@@ -44,7 +45,7 @@ Secure Boot is a required release goal, not a currently available feature. It mu
 
 ## Build
 
-Pushes to `main` trigger GitHub Actions. The workflow runs PE64 parser unit tests, builds the ISO, checks BIOS/UEFI boot entries, smoke-tests QEMU boot and uploads the ISO with its SHA-256 checksum. QEMU tests do not guarantee that every physical PC will boot.
+Pushes to `main` trigger GitHub Actions. The workflow runs PE64 parser/loader tests, VFS/ramdisk tests, builds the ISO, checks BIOS/UEFI boot entries, smoke-tests QEMU boot and uploads the ISO with its SHA-256 checksum. QEMU tests do not guarantee that every physical PC will boot.
 
 ## Engineering plans
 
