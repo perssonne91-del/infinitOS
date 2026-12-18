@@ -2,11 +2,12 @@
 
 **Experimental Linux-based x86-64 live preview.**
 
-This branch boots a real Linux kernel with Limine and a BusyBox initramfs. It is not an original-kernel project and it is not a complete operating system. The current interface is a text console; the Liquid Glass desktop has not been ported to this Linux branch.
+This branch boots a real Linux kernel with Limine and a BusyBox initramfs. It is not an original-kernel project and it is not a complete operating system. Limine displays an original `infinitOS / beyond limit` splash; the post-boot interface is a text console, and the Liquid Glass desktop has not been ported to this Linux branch.
 
 ## What works in this preview
 
 - BIOS and UEFI optical boot through Limine, tested with QEMU.
+- An original generated splash wallpaper with the infinitOS infinity mark and `beyond limit` branding.
 - Linux kernel `v6.12.99`, pinned to commit `720e8bcaa674dfa40b989207d6cdb44b3aaa8db6`.
 - Real initramfs execution, ELF and script binaries, `/proc`, `/sys`, `/dev`, devtmpfs and tmpfs.
 - A real BusyBox shell with commands such as `uname`, `ps`, `ls`, `cat`, `mount`, `ip` and `ifconfig`.
@@ -32,10 +33,10 @@ On Debian/Ubuntu, the main build dependencies are:
 
 ```sh
 sudo apt-get install build-essential flex bison bc cpio busybox-static \
-  libelf-dev libssl-dev xz-utils git xorriso
+  libelf-dev libssl-dev xz-utils git python3 xorriso
 ```
 
-Clone Limine's binary release into `limine`, then run:
+Clone Limine's `v8.7.0-binary` release into `limine`, then run:
 
 ```sh
 make iso
@@ -53,7 +54,7 @@ For an existing source/build tree, `LINUX_SRC`, `LINUX_BUILD_DIR`, `LIMINE_DIR` 
 
 ## Test
 
-The GitHub Actions workflow builds the ISO and checks the Linux version and `INFINITOS_REAL_TEST_OK` marker in both BIOS and UEFI QEMU boots. A successful boot does not prove support for physical hardware or every UTM configuration.
+The GitHub Actions workflow builds the ISO and checks the kernel release and `INFINITOS_REAL_TEST_OK` marker in both BIOS and UEFI QEMU boots. `linux/qemu_smoke.sh` waits for the marker instead of waiting for a fixed timeout. Kernel informational messages are quiet on the graphical console; serial userspace diagnostics remain available. A successful boot does not prove support for physical hardware or every UTM configuration.
 
 ## Engineering documents
 

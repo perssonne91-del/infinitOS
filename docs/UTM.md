@@ -23,7 +23,7 @@ Create an **Emulate x86_64** VM as above, or use a supported x86_64 virtualizati
 - **infinitOS Linux** starts the BusyBox shell directly.
 - **infinitOS Linux (self-test)** runs the real `/proc`, `/sys`, `/dev` and process checks before starting the shell.
 
-The serial console is available at 115200 baud. The graphical console is a Linux text console; Liquid Glass is not part of this branch.
+Limine shows the original `infinitOS / beyond limit` splash while booting. The serial console is available at 115200 baud. After boot, the graphical console is a Linux text console; Liquid Glass is not part of this branch.
 
 ## If UTM opens the UEFI Interactive Shell
 

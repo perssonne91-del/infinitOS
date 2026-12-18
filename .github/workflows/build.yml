@@ -23,11 +23,11 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             build-essential clang lld make xorriso mtools nasm \
             qemu-system-x86 ovmf flex bison bc cpio busybox-static \
-            libelf-dev libssl-dev xz-utils git
+            libelf-dev libssl-dev xz-utils git python3
 
       - name: Get Limine bootloader
         run: |
-          git clone --depth=1 --branch=v8.x-binary https://github.com/limine-bootloader/limine.git
+          git clone --depth=1 --branch=v8.7.0-binary https://github.com/limine-bootloader/limine.git
           make -C limine
 
       - name: Build Linux kernel, initramfs and ISO
@@ -39,25 +39,15 @@ jobs:
           xorriso -indev build/infinitOS.iso -report_el_torito as_mkisofs
           xorriso -indev build/infinitOS.iso -ls /boot | grep -F "vmlinuz"
           xorriso -indev build/infinitOS.iso -ls /boot | grep -F "initramfs.cpio.gz"
+          xorriso -indev build/infinitOS.iso -ls /boot | grep -F "splash.png"
           xorriso -indev build/infinitOS.iso -ls /EFI/BOOT | grep -F "BOOTX64.EFI"
           (cd build && sha256sum -c infinitOS.iso.sha256)
 
       - name: Smoke-test Linux userspace in QEMU BIOS
         run: |
-          set +e
-          timeout 90s qemu-system-x86_64 \
-            -machine q35,accel=tcg -cpu qemu64 -m 1024 \
-            -cdrom build/infinitOS.iso -boot d \
-            -display none -serial file:build/qemu-bios-serial.log \
-            -no-reboot -no-shutdown
-          qemu_status=$?
-          set -e
-          if [ "$qemu_status" -ne 124 ] && [ "$qemu_status" -ne 0 ]; then
-            echo "QEMU BIOS boot failed with status $qemu_status"
-            cat build/qemu-bios-serial.log || true
-            exit 1
-          fi
-          grep -F "Linux version 6.12.99" build/qemu-bios-serial.log
+          ./linux/qemu_smoke.sh build/infinitOS.iso build/qemu-bios-serial.log \
+            -machine q35,accel=tcg -cpu qemu64 -m 1024
+          grep -F "INFINITOS_KERNEL_RELEASE=6.12.99" build/qemu-bios-serial.log
           grep -F "INFINITOS_REAL_TEST_OK" build/qemu-bios-serial.log
           grep -F "PS_OK" build/qemu-bios-serial.log
           grep -F "TMPFS_OK" build/qemu-bios-serial.log
@@ -68,22 +58,11 @@ jobs:
       - name: Smoke-test Linux userspace in QEMU UEFI
         run: |
           cp /usr/share/OVMF/OVMF_VARS_4M.fd build/OVMF_VARS.fd
-          set +e
-          timeout 90s qemu-system-x86_64 \
+          ./linux/qemu_smoke.sh build/infinitOS.iso build/qemu-uefi-serial.log \
             -machine q35 -m 512M \
             -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
-            -drive if=pflash,format=raw,file=build/OVMF_VARS.fd \
-            -cdrom build/infinitOS.iso -boot d \
-            -display none -serial file:build/qemu-uefi-serial.log \
-            -no-reboot -no-shutdown
-          qemu_status=$?
-          set -e
-          if [ "$qemu_status" -ne 124 ] && [ "$qemu_status" -ne 0 ]; then
-            echo "QEMU UEFI boot failed with status $qemu_status"
-            cat build/qemu-uefi-serial.log || true
-            exit 1
-          fi
-          grep -F "Linux version 6.12.99" build/qemu-uefi-serial.log
+            -drive if=pflash,format=raw,file=build/OVMF_VARS.fd
+          grep -F "INFINITOS_KERNEL_RELEASE=6.12.99" build/qemu-uefi-serial.log
           grep -F "INFINITOS_REAL_TEST_OK" build/qemu-uefi-serial.log
           grep -F "PS_OK" build/qemu-uefi-serial.log
           grep -F "TMPFS_OK" build/qemu-uefi-serial.log

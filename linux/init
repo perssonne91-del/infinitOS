@@ -6,6 +6,7 @@ mount -t sysfs sysfs /sys
 mount -t devtmpfs devtmpfs /dev
 mount -t tmpfs tmpfs /tmp
 echo "INFINITOS_LINUX_USERSPACE_START"
+echo "INFINITOS_KERNEL_RELEASE=$(uname -r)"
 uname -a
 if grep -q infinitos.test=1 /proc/cmdline; then
     echo "INFINITOS_REAL_TEST_BEGIN"

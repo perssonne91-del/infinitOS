@@ -16,7 +16,9 @@ The kernel is configured from `linux/kernel.config` after Linux's `tinyconfig`. 
 - `linux/kernel.config`: required kernel options.
 - `linux/init`: mounts real filesystems, runs the self-test when requested and starts the shell.
 - `linux/initramfs.list.in`: initramfs layout and device nodes.
-- `limine.conf`: normal and self-test boot entries.
+- `linux/make_splash.py`: generates the original PNG boot wallpaper without external image libraries.
+- `linux/qemu_smoke.sh`: waits for the real self-test marker, prints diagnostics on failure and stops QEMU afterward.
+- `limine.conf`: normal and self-test boot entries, wallpaper and quiet bootloader settings.
 - `.github/workflows/build.yml`: BIOS and UEFI boot checks.
 
 ## Build inputs
@@ -25,7 +27,9 @@ The source commit is fixed in `linux/build.sh`. The build expects `/bin/busybox`
 
 ## Real checks
 
-The self-test entry adds `infinitos.test=1` to the kernel command line. The init script then verifies:
+Limine displays `boot/splash.png` with quiet settings so normal bootloader and Linux informational messages do not cover the branding. Errors and panic messages remain available, and the serial console retains userspace diagnostics.
+
+The self-test entry adds `infinitos.test=1` to the kernel command line. The init script prints `INFINITOS_KERNEL_RELEASE` and then verifies:
 
 - `/proc/1` exists;
 - `/sys/devices` exists;

@@ -50,6 +50,7 @@ sed -e "s|@BUSYBOX@|$BUSYBOX|g" \
     "$ROOT/linux/initramfs.list.in" > "$INITRAMFS_LIST"
 "$LINUX_BUILD_DIR/usr/gen_init_cpio" "$INITRAMFS_LIST" > "$BUILD_DIR/initramfs.cpio"
 gzip -9 -c "$BUILD_DIR/initramfs.cpio" > "$BUILD_DIR/initramfs.cpio.gz"
+python3 "$ROOT/linux/make_splash.py" "$BUILD_DIR/splash.png"
 
 ISO_ROOT="$BUILD_DIR/iso_root"
 ISO="$BUILD_DIR/infinitOS.iso"
@@ -57,6 +58,7 @@ rm -rf "$ISO_ROOT"
 mkdir -p "$ISO_ROOT/boot/limine" "$ISO_ROOT/EFI/BOOT"
 cp "$LINUX_BUILD_DIR/arch/x86/boot/bzImage" "$ISO_ROOT/boot/vmlinuz"
 cp "$BUILD_DIR/initramfs.cpio.gz" "$ISO_ROOT/boot/initramfs.cpio.gz"
+cp "$BUILD_DIR/splash.png" "$ISO_ROOT/boot/splash.png"
 cp "$LIMINE_DIR/limine-bios.sys" "$LIMINE_DIR/limine-bios-cd.bin" \
     "$LIMINE_DIR/limine-uefi-cd.bin" "$ISO_ROOT/boot/limine/"
 cp "$LIMINE_DIR/BOOTX64.EFI" "$ISO_ROOT/EFI/BOOT/"

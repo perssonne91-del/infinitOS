@@ -8,7 +8,7 @@ This is not an original-kernel implementation. The former freestanding source fi
 
 ## Boot and user space
 
-1. Limine loads `boot/vmlinuz` and `boot/initramfs.cpio.gz` using the Linux protocol.
+1. Limine displays the generated `boot/splash.png` wallpaper and loads `boot/vmlinuz` and `boot/initramfs.cpio.gz` using the Linux protocol with quiet informational output.
 2. Linux unpacks the initramfs and executes `/init`.
 3. The init script mounts procfs, sysfs, devtmpfs and tmpfs.
 4. BusyBox installs its applet links and starts a real shell on the console.
