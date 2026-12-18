@@ -2,7 +2,7 @@
 
 ## Current boundary
 
-The Linux preview is an x86-64 live system built from a real Linux kernel, Limine and BusyBox. Linux provides the kernel and device model; Limine provides the boot handoff; BusyBox provides the initramfs user space. The CI runner is only a build and test host.
+The Linux preview is an x86-64 live system built from a real Linux kernel, Limine and BusyBox. Linux provides the kernel and device model; Limine provides the boot handoff; BusyBox provides the initramfs user space. The optional Wine payload adds a separate x86-64 PE/Win32 compatibility milestone. The CI runner is only a build and test host.
 
 This is not an original-kernel implementation. The former freestanding source files remain untouched in the repository for reference, but they are not part of this Linux build.
 
@@ -34,7 +34,7 @@ Vibz Music remains unintegrated until its content usage rights are clear and the
 
 ## Windows compatibility
 
-Linux does not automatically run Windows `.exe` files. A future compatibility layer would need PE/COFF loading, an x86-64 ABI, Win32 APIs, graphics/audio integration and an isolated security policy. No such compatibility is claimed in this preview.
+The optional `INFINITOS_WINE=1` payload supplies Wine x86-64 and a real PE32+ Win32 file-I/O self-test. This proves a narrow compatibility milestone, not general Windows support. The custom infinitOS sandbox is still absent, so Wine applications currently run with root privileges. Thirty-two-bit PE files, GUI applications, games, graphics/audio integration and persistent Wine storage remain outside the tested scope. See [WINE.md](WINE.md).
 
 ## Live USB and installer
 
@@ -46,4 +46,5 @@ The ISO is a live optical-boot preview. It does not install to a disk and must n
 - Build with the kernel's configuration checks.
 - Boot BIOS and UEFI images in QEMU.
 - Require the real userspace self-test marker and reject kernel panics.
-- Keep hardware claims limited to tested configurations.
+- When Wine is enabled, require the PE32+ file-written marker in both BIOS and UEFI boots.
+- Keep hardware and Windows-compatibility claims limited to tested configurations.

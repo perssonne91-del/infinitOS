@@ -9,7 +9,7 @@ UTM must **emulate x86_64**. Do not choose Virtualize: Apple Silicon cannot virt
 1. Download the `infinitOS-linux-x64-iso` artifact from a successful GitHub Actions build and extract it.
 2. Create a new virtual machine with **Emulate**, **Other**, and **x86_64**.
 3. Attach `infinitOS.iso` as a **CD/DVD** drive, enable **Connect**, and keep it first in the boot order. Do not attach it as a hard disk.
-4. Assign 2 CPU cores and 1024 MB RAM, or 2048 MB if available.
+4. Assign 2 CPU cores and 2048 MB RAM, especially when using the optional Wine payload.
 5. Keep the default display device and start the VM.
 
 Because this is CPU emulation on Apple Silicon, it can be slower than a native ARM64 system.
@@ -32,7 +32,7 @@ The shell is firmware fallback, not infinitOS. Check that the ISO is attached as
 ## Current limitations
 
 - No disk installation or persistent system storage.
-- No Liquid Glass interface, graphical applications or Windows `.exe` support.
+- No Liquid Glass interface or graphical applications. General Windows `.exe` support is not implemented; only the optional x86-64 PE32+ Wine file-I/O milestone is tested.
 - No user-facing Wi-Fi, Bluetooth or audio service.
 - Kernel driver availability depends on the exact virtual or physical device.
 - Do not install this preview to a real disk.

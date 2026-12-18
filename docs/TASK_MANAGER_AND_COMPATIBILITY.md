@@ -43,7 +43,9 @@ Do not ship random proprietary firmware or kernel drivers without checking their
 
 ## Gaming and Windows application compatibility
 
-A standalone OS cannot become compatible with every Windows game simply by adding an .exe launcher. The work is layered and must be tested:
+The optional Wine build provides a real x86-64 PE32+ execution milestone with Win32 file I/O. It is not a Windows game compatibility layer and does not prove support for installers, graphics, audio or games.
+
+A standalone OS cannot become compatible with every Windows game simply by adding an .exe launcher. The complete work remains layered and must be tested:
 1. PE executable loader, x86-64 ABI, process/address-space support and dynamic linking.
 2. Win32 API compatibility subset (files, threads, synchronization, memory, windows, input and timing).
 3. Graphics translation/runtime, shader support, audio and controller APIs.

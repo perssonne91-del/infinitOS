@@ -18,7 +18,8 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 attempt=0
-while [ "$attempt" -lt 45 ]; do
+attempt_limit=${QEMU_SMOKE_ATTEMPTS:-45}
+while [ "$attempt" -lt "$attempt_limit" ]; do
     if [ -f "$LOG" ] && grep -q 'INFINITOS_REAL_TEST_END' "$LOG"; then
         if grep -q 'INFINITOS_REAL_TEST_OK' "$LOG"; then
             exit 0

@@ -23,15 +23,16 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             build-essential clang lld make xorriso mtools nasm \
             qemu-system-x86 ovmf flex bison bc cpio busybox-static \
-            libelf-dev libssl-dev xz-utils git python3
+            libelf-dev libssl-dev xz-utils git python3 \
+            wine64 libwine gcc-mingw-w64-x86-64 fonts-dejavu-core
 
       - name: Get Limine bootloader
         run: |
           git clone --depth=1 --branch=v8.7.0-binary https://github.com/limine-bootloader/limine.git
           make -C limine
 
-      - name: Build Linux kernel, initramfs and ISO
-        run: INFINITOS_TEST=1 make iso
+      - name: Build Linux kernel, Wine initramfs and ISO
+        run: INFINITOS_WINE=1 INFINITOS_TEST=1 make iso
 
       - name: Validate ISO image and boot entries
         run: |
@@ -45,9 +46,12 @@ jobs:
 
       - name: Smoke-test Linux userspace in QEMU BIOS
         run: |
-          ./linux/qemu_smoke.sh build/infinitOS.iso build/qemu-bios-serial.log \
-            -machine q35,accel=tcg -cpu qemu64 -m 1024
+          QEMU_SMOKE_ATTEMPTS=180 ./linux/qemu_smoke.sh build/infinitOS.iso build/qemu-bios-serial.log \
+            -machine q35,accel=tcg -cpu qemu64 -m 2048
           grep -F "INFINITOS_KERNEL_RELEASE=6.12.99" build/qemu-bios-serial.log
+          grep -F "INFINITOS_WINE_LOADER_RC=0" build/qemu-bios-serial.log
+          grep -F "INFINITOS_WINE_EXEC_OK" build/qemu-bios-serial.log
+          grep -F "INFINITOS_WINE_TEST_OK" build/qemu-bios-serial.log
           grep -F "INFINITOS_REAL_TEST_OK" build/qemu-bios-serial.log
           grep -F "PS_OK" build/qemu-bios-serial.log
           grep -F "TMPFS_OK" build/qemu-bios-serial.log
@@ -59,11 +63,14 @@ jobs:
       - name: Smoke-test Linux userspace in QEMU UEFI
         run: |
           cp /usr/share/OVMF/OVMF_VARS_4M.fd build/OVMF_VARS.fd
-          ./linux/qemu_smoke.sh build/infinitOS.iso build/qemu-uefi-serial.log \
-            -machine q35 -m 512M \
+          QEMU_SMOKE_ATTEMPTS=180 ./linux/qemu_smoke.sh build/infinitOS.iso build/qemu-uefi-serial.log \
+            -machine q35 -m 2048 \
             -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
             -drive if=pflash,format=raw,file=build/OVMF_VARS.fd
           grep -F "INFINITOS_KERNEL_RELEASE=6.12.99" build/qemu-uefi-serial.log
+          grep -F "INFINITOS_WINE_LOADER_RC=0" build/qemu-uefi-serial.log
+          grep -F "INFINITOS_WINE_EXEC_OK" build/qemu-uefi-serial.log
+          grep -F "INFINITOS_WINE_TEST_OK" build/qemu-uefi-serial.log
           grep -F "INFINITOS_REAL_TEST_OK" build/qemu-uefi-serial.log
           grep -F "PS_OK" build/qemu-uefi-serial.log
           grep -F "TMPFS_OK" build/qemu-uefi-serial.log

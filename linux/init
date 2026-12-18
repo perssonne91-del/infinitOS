@@ -5,6 +5,16 @@ mount -t proc proc /proc
 mount -t sysfs sysfs /sys
 mount -t devtmpfs devtmpfs /dev
 mount -t tmpfs tmpfs /tmp
+mkdir -p /dev/shm /dev/pts /tmp/fontconfig
+if [ -x /usr/lib/wine/wine64 ]; then
+    export WINEPREFIX=/root/.wine
+    export WINEARCH=win64
+    export WINEDLLPATH=/usr/lib/x86_64-linux-gnu/wine/x86_64-windows
+    export WINEDEBUG=-all
+    export DISPLAY=
+    export XDG_RUNTIME_DIR=/tmp
+    export FONTCONFIG_FILE=/etc/fonts/fonts.conf
+fi
 /bin/hardware-report
 if [ -c /dev/tty0 ]; then
     /bin/hardware-report > /dev/tty0 2>/dev/null || true
@@ -50,6 +60,21 @@ if grep -q infinitos.test=1 /proc/cmdline; then
     else
         echo "TMPFS_FAILED"
         failed=1
+    fi
+    if [ -f /wine-test.exe ]; then
+        echo "INFINITOS_WINE_TEST_BEGIN"
+        rm -f /tmp/infinitos-wine-result.txt
+        /usr/lib/wine/wine64 /wine-test.exe
+        wine_rc=$?
+        echo "INFINITOS_WINE_LOADER_RC=$wine_rc"
+        if [ "$wine_rc" -eq 0 ] && [ -f /tmp/infinitos-wine-result.txt ] && [ "$(cat /tmp/infinitos-wine-result.txt)" = "INFINITOS_WINE_EXEC_OK" ]; then
+            cat /tmp/infinitos-wine-result.txt
+            echo "INFINITOS_WINE_TEST_OK"
+        else
+            echo "INFINITOS_WINE_TEST_FAILED"
+            failed=1
+        fi
+        echo "INFINITOS_WINE_TEST_END"
     fi
     if [ "$failed" -eq 0 ]; then
         echo "INFINITOS_REAL_TEST_OK"
