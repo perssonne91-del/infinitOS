@@ -16,6 +16,7 @@ The kernel is configured from `linux/kernel.config` after Linux's `tinyconfig`. 
 - `linux/kernel.config`: required kernel options.
 - `linux/init`: mounts real filesystems, runs the self-test when requested and starts the shell.
 - `linux/initramfs.list.in`: initramfs layout and device nodes.
+- `linux/hardware-report`: reports real CPU/DMI, PCI/USB IDs, drivers and network interfaces.
 - `linux/make_splash.py`: generates the original PNG boot wallpaper without external image libraries.
 - `linux/qemu_smoke.sh`: waits for the real self-test marker, prints diagnostics on failure and stops QEMU afterward.
 - `limine.conf`: normal and self-test boot entries, wallpaper and quiet bootloader settings.

@@ -8,9 +8,9 @@ fi
 ISO=$1
 LOG=$2
 shift 2
-rm -f "$LOG"
+rm -f "$LOG" "$LOG.qemu"
 qemu-system-x86_64 "$@" -cdrom "$ISO" -boot d -display none \
-    -serial "file:$LOG" -no-reboot -no-shutdown &
+    -serial "file:$LOG" -no-reboot -no-shutdown 2>"$LOG.qemu" &
 pid=$!
 cleanup() {
     kill "$pid" 2>/dev/null || true
@@ -18,22 +18,22 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 attempt=0
-while [ "$attempt" -lt 90 ]; do
+while [ "$attempt" -lt 45 ]; do
     if [ -f "$LOG" ] && grep -q 'INFINITOS_REAL_TEST_END' "$LOG"; then
         if grep -q 'INFINITOS_REAL_TEST_OK' "$LOG"; then
             exit 0
         fi
-        cat "$LOG" || true
+        cat "$LOG" "$LOG.qemu" || true
         exit 1
     fi
     if ! kill -0 "$pid" 2>/dev/null; then
         wait "$pid" || true
-        cat "$LOG" || true
+        cat "$LOG" "$LOG.qemu" || true
         exit 1
     fi
     sleep 2
     attempt=$((attempt + 1))
 done
 echo "QEMU self-test timed out" >&2
-cat "$LOG" || true
+cat "$LOG" "$LOG.qemu" || true
 exit 1

@@ -11,6 +11,7 @@ This branch boots a real Linux kernel with Limine and a BusyBox initramfs. It is
 - Linux kernel `v6.12.99`, pinned to commit `720e8bcaa674dfa40b989207d6cdb44b3aaa8db6`.
 - Real initramfs execution, ELF and script binaries, `/proc`, `/sys`, `/dev`, devtmpfs and tmpfs.
 - A real BusyBox shell with commands such as `uname`, `ps`, `ls`, `cat`, `mount`, `ip` and `ifconfig`.
+- A real hardware report with CPU/DMI information, PCI/USB IDs, bound drivers and network interfaces.
 - A self-test boot entry that checks the real process, sysfs, device and network-sysfs interfaces.
 - Kernel configuration for AHCI/SATA, USB xHCI and mass storage, Intel Ethernet, PS/2 input, serial and VGA consoles. These are build-time capabilities, not a claim of support for every device.
 
@@ -62,6 +63,7 @@ The GitHub Actions workflow builds the ISO and checks the kernel release and `IN
 - [Architecture](docs/ARCHITECTURE.md)
 - [Security model and limits](docs/SECURITY.md)
 - [Run in UTM](docs/UTM.md)
+- [Dell Vostro 1500 hardware notes](docs/VOSTRO_1500.md)
 - [Desktop roadmap](docs/DESKTOP_FEATURES.md)
 - [Hardware and compatibility roadmap](docs/TASK_MANAGER_AND_COMPATIBILITY.md)
 

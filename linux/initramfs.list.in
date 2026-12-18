@@ -1,5 +1,6 @@
 dir /bin 0755 0 0
 file /bin/busybox @BUSYBOX@ 0755 0 0
+file /bin/hardware-report @ROOT@/linux/hardware-report 0755 0 0
 slink /bin/sh /bin/busybox 0777 0 0
 dir /dev 0755 0 0
 nod /dev/console 0600 0 0 c 5 1

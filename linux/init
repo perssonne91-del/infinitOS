@@ -5,6 +5,10 @@ mount -t proc proc /proc
 mount -t sysfs sysfs /sys
 mount -t devtmpfs devtmpfs /dev
 mount -t tmpfs tmpfs /tmp
+/bin/hardware-report
+if [ -c /dev/tty0 ]; then
+    /bin/hardware-report > /dev/tty0 2>/dev/null || true
+fi
 echo "INFINITOS_LINUX_USERSPACE_START"
 echo "INFINITOS_KERNEL_RELEASE=$(uname -r)"
 uname -a

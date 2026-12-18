@@ -51,6 +51,7 @@ jobs:
           grep -F "INFINITOS_REAL_TEST_OK" build/qemu-bios-serial.log
           grep -F "PS_OK" build/qemu-bios-serial.log
           grep -F "TMPFS_OK" build/qemu-bios-serial.log
+          grep -F "INFINITOS_HARDWARE_REPORT_END" build/qemu-bios-serial.log
           if grep -F "Kernel panic" build/qemu-bios-serial.log; then
             exit 1
           fi
@@ -66,6 +67,7 @@ jobs:
           grep -F "INFINITOS_REAL_TEST_OK" build/qemu-uefi-serial.log
           grep -F "PS_OK" build/qemu-uefi-serial.log
           grep -F "TMPFS_OK" build/qemu-uefi-serial.log
+          grep -F "INFINITOS_HARDWARE_REPORT_END" build/qemu-uefi-serial.log
           if grep -F "Kernel panic" build/qemu-uefi-serial.log; then
             exit 1
           fi
