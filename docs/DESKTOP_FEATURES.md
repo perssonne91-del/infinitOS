@@ -13,7 +13,7 @@
 - Persistent translucent top bar inspired by desktop menu bars, with infinitOS identity, app menus, system quick controls and a clock.
 - Quick controls planned: Wi-Fi/network, sound, battery/power, notifications and Gaming Mode. Do not put a language selector or language shortcut here.
 - Clock must use the system real-time clock/time service and user-selected 12/24-hour format.
-- Current preview draws static menu labels and placeholders (WIFI, SOUND, --:--). They are not interactive and do not report actual device state.
+- The current preview draws a translucent top bar, animated wallpaper, rounded glass panels, a dock and a real session-uptime clock. Menu labels are visual placeholders; Wi-Fi, sound, battery and Gaming Mode controls are not interactive yet and do not report fabricated device state.
 
 ## Gaming Mode
 - User can enable/disable Gaming Mode from the top bar quick controls and Settings.

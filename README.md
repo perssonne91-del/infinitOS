@@ -13,7 +13,8 @@ infinitOS is an original kernel project. It does not use the Linux, Windows or B
 ## Current implementation status
 
 - [x] Freestanding x86-64 C kernel entry and Limine framebuffer request.
-- [x] Static graphical desktop preview with nine default-app tiles.
+- [x] Animated Liquid Glass desktop preview with nine default-app tiles.
+- [x] Double-buffered framebuffer presentation, PS/2 pointer and keyboard input.
 - [x] BIOS/UEFI ISO build and QEMU boot smoke tests.
 - [x] Initial host-side PE32+ AMD64 file inspector with bounds/alignment validation and unit tests.
 - [ ] PE image mapping, relocations, imports, dynamic linking and executable process launch.
