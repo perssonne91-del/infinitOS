@@ -4,7 +4,7 @@ KERNEL := $(BUILD)/kernel.elf
 
 CC := clang
 LD := ld.lld
-CFLAGS := --target=x86_64-unknown-none-elf -std=c11 -O2 -Wall -Wextra -ffreestanding -fno-stack-protector -fno-pic -fno-plt -mno-red-zone -mcmodel=kernel -DINFINITOS_KERNEL -Isrc/mm
+CFLAGS := --target=x86_64-unknown-none-elf -std=c11 -O2 -Wall -Wextra -ffreestanding -fno-stack-protector -fno-pic -fno-plt -mno-red-zone -mgeneral-regs-only -mcmodel=kernel -DINFINITOS_KERNEL -Isrc/mm
 LDFLAGS := -nostdlib -static -z max-page-size=0x1000 -T linker.ld
 
 .PHONY: all clean iso

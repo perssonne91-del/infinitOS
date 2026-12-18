@@ -261,6 +261,73 @@ static void cpuid_read(uint32_t leaf, uint32_t *a, uint32_t *b, uint32_t *c, uin
                       : "=a"(*a), "=b"(*b), "=c"(*c), "=d"(*d)
                       : "a"(leaf), "c"(0));
 }
+struct rtc_datetime {
+    uint32_t year;
+    uint8_t month, day, hour, minute, second;
+};
+static struct rtc_datetime rtc_now;
+static uint64_t rtc_last_second = UINT64_MAX;
+static int rtc_valid;
+static uint8_t cmos_read(uint8_t reg) {
+    outb(0x70, 0x80u|(reg&0x7fu));
+    return inb(0x71);
+}
+static uint8_t bcd_to_bin(uint8_t value) {
+    return (uint8_t)((value>>4)*10u+(value&0x0fu));
+}
+static int rtc_read(struct rtc_datetime *out) {
+    for (unsigned attempt=0;attempt<4;attempt++) {
+        unsigned guard = 0;
+        while (cmos_read(0x0a)&0x80u) {
+            if (++guard>100000u) return 0;
+        }
+        uint8_t status_b = cmos_read(0x0b);
+        int twelve_hour = !(status_b&0x02u);
+        uint8_t raw_hour = cmos_read(0x04);
+        int pm = twelve_hour && (raw_hour&0x20u);
+        uint8_t hour_value = twelve_hour ? (raw_hour&0x1fu) : raw_hour;
+        struct rtc_datetime value;
+        value.second = cmos_read(0x00);
+        value.minute = cmos_read(0x02);
+        value.hour = hour_value;
+        value.day = cmos_read(0x07);
+        value.month = cmos_read(0x08);
+        value.year = cmos_read(0x09);
+        guard = 0;
+        while (cmos_read(0x0a)&0x80u) {
+            if (++guard>100000u) return 0;
+        }
+        if (cmos_read(0x0a)&0x80u) continue;
+        if (!(status_b&0x04u)) {
+            value.second = bcd_to_bin(value.second);
+            value.minute = bcd_to_bin(value.minute);
+            value.hour = bcd_to_bin(value.hour);
+            value.day = bcd_to_bin(value.day);
+            value.month = bcd_to_bin(value.month);
+            value.year = bcd_to_bin((uint8_t)value.year);
+        }
+        if (twelve_hour) {
+            value.hour %= 12;
+            if (pm) value.hour += 12;
+        }
+        value.year += 2000u;
+        if (!value.month || value.month>12 || !value.day || value.day>31 ||
+            value.hour>23 || value.minute>59 || value.second>59) continue;
+        *out = value;
+        return 1;
+    }
+    return 0;
+}
+static void rtc_update(int force) {
+    uint64_t second = animation_ms/1000;
+    if (!force && second==rtc_last_second) return;
+    struct rtc_datetime value;
+    if (rtc_read(&value)) {
+        rtc_now = value;
+        rtc_valid = 1;
+        rtc_last_second = second;
+    }
+}
 static void timer_init(void) {
     uint32_t a, b, c, d;
     tsc_ticks_per_ms = 0;
@@ -279,6 +346,7 @@ static void timer_init(void) {
     tsc_last = tsc_start;
     animation_ms = 0;
     timer_ready = 1;
+    rtc_update(1);
 }
 static void timer_poll(void) {
     if (!timer_ready) return;
@@ -286,6 +354,7 @@ static void timer_poll(void) {
     if (now-tsc_last < tsc_ticks_per_ms) return;
     tsc_last = now;
     animation_ms = divide_u64_u32(now-tsc_start,tsc_ticks_per_ms);
+    rtc_update(0);
 }
 
 /* Compact 5x7 uppercase bitmap font for the first desktop prototype. */
@@ -322,6 +391,7 @@ case 'A':return A; case 'B':return B; case 'C':return C; case 'D':return D;
         case '5':return n5;case '6':return n6;case '7':return n7;case '8':return n8;case '9':return n9;
         case '-': { static const uint8_t g[5]={8,8,8,8,8}; return g; }
         case ':': { static const uint8_t g[5]={0,0x24,0x24,0x24,0}; return g; }
+        case '/': { static const uint8_t g[5]={0x01,0x02,0x04,0x08,0x10}; return g; }
         case '>': { static const uint8_t g[5]={0x10,0x08,0x04,0x08,0x10}; return g; }
         case '_': { static const uint8_t g[5]={0,0,0,0,0x1f}; return g; }
         case '.': { static const uint8_t g[5]={0,0x60,0x60,0,0}; return g; }
@@ -389,16 +459,28 @@ static void dock_icon_layout(int index, uint64_t *x, uint64_t *y, uint64_t *size
     *x = center-*size/2;
     *y = dy+(dh-*size)/2-bounce;
 }
-static void format_uptime(char out[6]) {
-    uint32_t total = (uint32_t)(animation_ms/1000);
-    uint32_t minutes = (total/60)%100;
-    uint32_t seconds = total%60;
-    out[0] = (char)('0'+minutes/10);
-    out[1] = (char)('0'+minutes%10);
-    out[2] = ':';
-    out[3] = (char)('0'+seconds/10);
-    out[4] = (char)('0'+seconds%10);
-    out[5] = 0;
+static void format_datetime(char out[20]) {
+    uint32_t year = rtc_now.year;
+    out[0] = (char)('0'+(year/1000)%10);
+    out[1] = (char)('0'+(year/100)%10);
+    out[2] = (char)('0'+(year/10)%10);
+    out[3] = (char)('0'+year%10);
+    out[4] = '-';
+    out[5] = (char)('0'+rtc_now.month/10);
+    out[6] = (char)('0'+rtc_now.month%10);
+    out[7] = '-';
+    out[8] = (char)('0'+rtc_now.day/10);
+    out[9] = (char)('0'+rtc_now.day%10);
+    out[10] = ' ';
+    out[11] = (char)('0'+rtc_now.hour/10);
+    out[12] = (char)('0'+rtc_now.hour%10);
+    out[13] = ':';
+    out[14] = (char)('0'+rtc_now.minute/10);
+    out[15] = (char)('0'+rtc_now.minute%10);
+    out[16] = ':';
+    out[17] = (char)('0'+rtc_now.second/10);
+    out[18] = (char)('0'+rtc_now.second%10);
+    out[19] = 0;
 }
 static void app_icon(uint64_t x, uint64_t y, uint64_t size, int app) {
     uint32_t colors[9] = {
@@ -491,11 +573,19 @@ static void desktop(void) {
         text(290, 14, "WINDOW", 0x00d5e5f5, 1);
     }
     if (w>700) text(390, 14, "HELP", 0x00d5e5f5, 1);
-    if (w>360) {
-        char clock[6];
-        format_uptime(clock);
-        text(w-116, 14, "UP", 0x00d5e5f5, 1);
-        text(w-86, 14, clock, 0xffffffffu, 1);
+    if (w>900) {
+        text(w-320, 14, "WIFI N/A", 0x00a9b9c9, 1);
+        text(w-250, 14, "BT N/A", 0x00a9b9c9, 1);
+        text(w-200, 14, "BAT N/A", 0x00a9b9c9, 1);
+    }
+    if (w>520) {
+        if (rtc_valid) {
+            char datetime[20];
+            format_datetime(datetime);
+            text(w-140, 14, datetime, 0xffffffffu, 1);
+        } else {
+            text(w-100, 14, "RTC N/A", 0x00a9b9c9, 1);
+        }
     }
     const int side_apps[5] = {0,1,2,3,8};
     const char *side[5] = {"BROWSER","STORE","TERMINAL","SETTINGS","SECURITY"};
