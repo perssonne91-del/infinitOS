@@ -34,6 +34,12 @@ jobs:
             src/mm/pmm.c src/mm/vmm.c tests/mm_test.c -o build-mm-tests
           ./build-mm-tests
 
+      - name: Test host-side VFS and ramdisk
+        run: |
+          clang -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            src/fs/vfs.c src/fs/ramdisk.c tests/vfs_test.c -o build-vfs-tests
+          ./build-vfs-tests
+
       - name: Get Limine bootloader
         run: |
           git clone --depth=1 --branch=v8.x-binary https://github.com/limine-bootloader/limine.git

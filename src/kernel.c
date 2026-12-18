@@ -2,6 +2,8 @@
 #include <stddef.h>
 #include "mm/pmm.h"
 #include "mm/vmm.h"
+#include "fs/vfs.h"
+#include "fs/ramdisk.h"
 
 #define USED __attribute__((used))
 #define SECTION(x) __attribute__((section(x)))
@@ -142,6 +144,7 @@ case 'A':return A; case 'B':return B; case 'C':return C; case 'D':return D;
         case '0':return n0;case '1':return n1;case '2':return n2;case '3':return n3;case '4':return n4;
         case '5':return n5;case '6':return n6;case '7':return n7;case '8':return n8;case '9':return n9;
         case '-': { static const uint8_t g[5]={8,8,8,8,8}; return g; }
+        case '/': { static const uint8_t g[5]={0x01,0x02,0x04,0x08,0x10}; return g; }
         case '.': { static const uint8_t g[5]={0,0x60,0x60,0,0}; return g; }
         default:return blank;
     }
@@ -241,6 +244,7 @@ static int left_shift, right_shift;
 static char terminal_line[96];
 static size_t terminal_length;
 static const char *terminal_output = "Type HELP for commands.";
+static char terminal_buffer[1024];
 static const char *keymap[2][58] = {
     {
         [2]="1",[3]="2",[4]="3",[5]="4",[6]="5",[7]="6",[8]="7",[9]="8",[10]="9",[11]="0",
@@ -265,29 +269,117 @@ static int string_equal(const char *a, const char *b) {
     while (*a && *b && *a == *b) { ++a; ++b; }
     return *a == 0 && *b == 0;
 }
+static int string_starts(const char *text, const char *prefix) {
+    while (*prefix) {
+        if (!*text || *text != *prefix) return 0;
+        ++text;
+        ++prefix;
+    }
+    return 1;
+}
+static void terminal_buffer_clear(void) {
+    terminal_buffer[0] = 0;
+}
+static void terminal_buffer_append_char(char c) {
+    size_t used = 0;
+    while (terminal_buffer[used]) ++used;
+    if (used + 1 < sizeof terminal_buffer) {
+        terminal_buffer[used] = c;
+        terminal_buffer[used + 1] = 0;
+    }
+}
+static void terminal_buffer_append(const char *string) {
+    while (*string) terminal_buffer_append_char(*string++);
+}
+static void terminal_list_files(void) {
+    terminal_buffer_clear();
+    if (!vfs_count()) terminal_buffer_append("NO FILES\n");
+    for (size_t i = 0; i < vfs_count(); ++i) {
+        const vfs_file *file = vfs_at(i);
+        terminal_buffer_append(file->path);
+        terminal_buffer_append("\n");
+    }
+    terminal_output = terminal_buffer;
+}
+static void terminal_find_files(const char *query) {
+    vfs_match matches[VFS_MAX_MATCHES];
+    size_t count = vfs_index_search(query, matches, VFS_MAX_MATCHES);
+    terminal_buffer_clear();
+    if (!count) {
+        terminal_buffer_append("NO MATCH\n");
+    } else {
+        size_t shown = count < VFS_MAX_MATCHES ? count : VFS_MAX_MATCHES;
+        for (size_t i = 0; i < shown; ++i) {
+            terminal_buffer_append(matches[i].path);
+            terminal_buffer_append("\n");
+        }
+        if (count > VFS_MAX_MATCHES) terminal_buffer_append("...\n");
+    }
+    terminal_output = terminal_buffer;
+}
+static void terminal_cat_file(const char *path) {
+    const vfs_file *file = vfs_get(path);
+    if (!file) {
+        terminal_output = "FILE NOT FOUND";
+        return;
+    }
+    if (file->size >= sizeof terminal_buffer) {
+        terminal_output = "FILE TOO LARGE";
+        return;
+    }
+    terminal_buffer_clear();
+    for (size_t i = 0; i < file->size; ++i) {
+        if (!file->data[i]) {
+            terminal_output = "BINARY FILE";
+            return;
+        }
+        terminal_buffer_append_char((char)file->data[i]);
+    }
+    terminal_output = terminal_buffer;
+}
 static void terminal_draw(void) {
     if (!fb || !terminal_open) return;
     uint64_t w = fb->width > 540 ? 520 : fb->width - 16;
     uint64_t x = (fb->width - w) / 2;
     uint64_t y = 62;
-    rect(x, y, w, 174, 0x00101825);
+    rect(x, y, w, 210, 0x00101825);
     rect(x, y, w, 3, 0x007b8cff);
     text(x + 12, y + 12, "INFINITOS TERMINAL", 0x00ffffff, 1);
-    text(x + 12, y + 34, "HELP  ABOUT  VERSION  CLEAR  EXIT", 0x00a9c5e5, 1);
-    text(x + 12, y + 62, terminal_output, 0x00dce7f5, 1);
-    text(x + 12, y + 94, ">", 0x007b8cff, 1);
-    text(x + 24, y + 94, terminal_line, 0x00ffffff, 1);
-    text(x + 12, y + 146, "F1 CLOSE TERMINAL  |  ENTER RUN COMMAND", 0x008fa2bd, 1);
+    text(x + 12, y + 34, "HELP ABOUT VERSION LS FIND CAT CLEAR EXIT", 0x00a9c5e5, 1);
+    const char *line = terminal_output;
+    uint64_t line_y = y + 56;
+    while (*line && line_y < y + 104) {
+        char output_line[96];
+        size_t length = 0;
+        while (*line && *line != '\n' && length < 95) output_line[length++] = *line++;
+        output_line[length] = 0;
+        if (length == 95) while (*line && *line != '\n') ++line;
+        text(x + 12, line_y, output_line, 0x00dce7f5, 1);
+        line_y += 14;
+        if (*line == '\n') ++line;
+    }
+    text(x + 12, y + 124, ">", 0x007b8cff, 1);
+    text(x + 24, y + 124, terminal_line, 0x00ffffff, 1);
+    text(x + 12, y + 190, "F1 CLOSE  |  ENTER RUN  |  LS FIND CAT", 0x008fa2bd, 1);
 }
 static void terminal_command(void) {
     if (string_equal(terminal_line, "HELP")) {
-        terminal_output = "Commands: HELP ABOUT VERSION CLEAR EXIT";
+        terminal_output = "Commands: HELP ABOUT VERSION LS FIND CAT CLEAR EXIT";
     } else if (string_equal(terminal_line, "ABOUT")) {
         terminal_output = "Independent infinitOS x86-64 kernel.";
     } else if (string_equal(terminal_line, "VERSION")) {
         terminal_output = "infinitOS x64 development build.";
+    } else if (string_equal(terminal_line, "LS")) {
+        terminal_list_files();
+    } else if (string_starts(terminal_line, "FIND ")) {
+        if (terminal_line[5]) terminal_find_files(terminal_line + 5);
+        else terminal_output = "Usage: FIND TEXT";
+    } else if (string_starts(terminal_line, "CAT ")) {
+        if (terminal_line[4]) terminal_cat_file(terminal_line + 4);
+        else terminal_output = "Usage: CAT PATH";
     } else if (string_equal(terminal_line, "CLEAR")) {
-        terminal_output = "Terminal cleared.";
+        terminal_buffer_clear();
+        terminal_output = terminal_buffer;
     } else if (string_equal(terminal_line, "EXIT")) {
         terminal_open = 0;
         terminal_length = 0;
@@ -485,6 +577,7 @@ __attribute__((noreturn))
 void kmain(void) {
     serial_init();
     serial_write("\r\ninfinitOS x86_64 kernel starting...\r\n");
+    if (!ramdisk_init()) serial_write("VFS ramdisk initialization failed.\r\n");
     if (framebuffer_request.response &&
         framebuffer_request.response->framebuffer_count > 0) {
         fb=framebuffer_request.response->framebuffers[0];
