@@ -1,49 +1,49 @@
 # infinitOS architecture
 
-## Product boundary
+## Current boundary
 
-infinitOS is intended to be an independently implemented x86 operating system. Its kernel is not Linux, Windows, or BSD. The CI runner is merely a build host. The current bootloader is Limine; replacing it with an original boot chain is a later milestone and is not claimed complete.
+The Linux preview is an x86-64 live system built from a real Linux kernel, Limine and BusyBox. Linux provides the kernel and device model; Limine provides the boot handoff; BusyBox provides the initramfs user space. The CI runner is only a build and test host.
 
-## Target order
+This is not an original-kernel implementation. The former freestanding source files remain untouched in the repository for reference, but they are not part of this Linux build.
 
-1. x64 PC edition (first and only active target).
-2. x32 IA-32 edition, as a separate build and test target.
-3. Mobile ARM64 edition for explicitly supported phone models only.
+## Boot and user space
 
-## Kernel layers
+1. Limine loads `boot/vmlinuz` and `boot/initramfs.cpio.gz` using the Linux protocol.
+2. Linux unpacks the initramfs and executes `/init`.
+3. The init script mounts procfs, sysfs, devtmpfs and tmpfs.
+4. BusyBox installs its applet links and starts a real shell on the console.
 
-The kernel is developed as separate subsystems with narrow interfaces:
+The normal entry starts the shell. The self-test entry additionally checks real kernel and user-space interfaces before starting it.
 
-- Boot protocol: validate bootloader handoff and collect firmware-provided memory, framebuffer and platform information.
-- CPU/platform: exception and interrupt handling, descriptor tables, timers and CPU feature discovery.
-- Physical memory manager (PMM): manage usable physical page frames; never allocate reserved firmware/device ranges.
-- Virtual memory manager (VMM): address spaces, page permissions, kernel/user separation and guarded mappings.
-- Heap: kernel dynamic allocation built on the PMM/VMM.
-- Scheduler and processes: preemptible tasks, process isolation and controlled system calls.
-- Drivers: serial/debug first, then keyboard, mouse, storage, USB, network, audio and graphics.
-- VFS and filesystems: common file API, with read-only support before writable disk support.
-- Userland: executable loader, runtime, services, desktop shell and applications.
+## Kernel layers supplied by Linux
 
-No subsystem is considered complete merely because it has a placeholder or a drawn icon. Each needs tests and documented limitations.
+- x86-64 CPU, exceptions, interrupts, timers and memory management.
+- Processes, threads, scheduling and system calls.
+- PCI discovery, AHCI/SATA, USB xHCI and mass-storage drivers in the current configuration.
+- Intel Ethernet drivers and the Linux network stack in the current configuration.
+- PS/2 keyboard and mouse input, serial and VGA consoles.
+- VFS, procfs, sysfs, devtmpfs, tmpfs, ELF and script binary support.
+
+These options are enabled in `linux/kernel.config`; they are not a promise of support for every controller, chipset or physical machine.
 
 ## Desktop and applications
 
-The desktop shell will own windows, input focus, compositor surfaces, app launching, notifications and settings integration. Applications will run as user processes, not as privileged kernel code. The default application set is infinit browser, infinit store, Terminal, Settings, Files, infinit Theme and Vibz Music. Each application becomes a real default only after it can launch and perform its stated core function.
+The current preview has a text console, not the Liquid Glass desktop. A graphical session requires a display server or a custom user-space compositor, input integration and real applications. Each infinitOS application must perform its stated function before it is described as working.
 
-Vibz Music is planned as an application, not as a copied logo or static shortcut. A web/PWA implementation may be an initial route once networking, browser rendering and audio playback exist. The official Vibz artwork must be supplied or obtained from an authorized source.
+Vibz Music remains unintegrated until its content usage rights are clear and the system has real networking and audio playback. No music or artwork is copied into this branch.
 
 ## Windows compatibility
 
-Windows .exe support is a compatibility project, not a promise that every Windows program will run. The planned sequence is PE/COFF parsing, x86-64 ABI support, process and virtual-memory primitives, a Win32 API subset, then graphics/audio integration. Application compatibility will be tested against a published list. Untrusted Windows programs must run under the same least-privilege sandbox as native apps.
+Linux does not automatically run Windows `.exe` files. A future compatibility layer would need PE/COFF loading, an x86-64 ABI, Win32 APIs, graphics/audio integration and an isolated security policy. No such compatibility is claimed in this preview.
 
 ## Live USB and installer
 
-The live environment must boot without mounting or modifying internal disks by default. The installer is a separate privileged application. It must enumerate devices, show exact target identity and size, require explicit confirmation before destructive writes, validate the installation, and provide recovery guidance. Until storage drivers, partitioning, filesystems and boot installation are implemented and tested, there is no safe installer and the ISO must not be presented as installable.
+The ISO is a live optical-boot preview. It does not install to a disk and must not be treated as a safe installer. A future installer must identify the exact target device, require explicit confirmation and avoid unintended writes.
 
 ## Build quality gates
 
-- Compile with warnings enabled and treat new warnings as defects.
-- Run static checks and unit tests for host-testable components.
-- Boot the ISO in QEMU and assert the kernel's serial boot markers.
-- Keep hardware support claims limited to machines actually tested.
-- Preserve build artifacts and report their exact architecture and test status.
+- Pin the Linux source commit and keep generated files out of Git.
+- Build with the kernel's configuration checks.
+- Boot BIOS and UEFI images in QEMU.
+- Require the real userspace self-test marker and reject kernel panics.
+- Keep hardware claims limited to tested configurations.

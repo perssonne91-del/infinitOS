@@ -1,0 +1,56 @@
+#!/bin/sh
+/bin/busybox --install -s /bin
+hostname infinitOS
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+mount -t tmpfs tmpfs /tmp
+echo "INFINITOS_LINUX_USERSPACE_START"
+uname -a
+if grep -q infinitos.test=1 /proc/cmdline; then
+    echo "INFINITOS_REAL_TEST_BEGIN"
+    failed=0
+    if [ -d /proc/1 ]; then
+        echo "PROC_1_OK"
+    else
+        echo "PROC_1_MISSING"
+        failed=1
+    fi
+    if [ -d /sys/devices ]; then
+        echo "SYSFS_OK"
+    else
+        echo "SYSFS_MISSING"
+        failed=1
+    fi
+    if [ -c /dev/null ]; then
+        echo "DEV_NULL_OK"
+    else
+        echo "DEV_NULL_MISSING"
+        failed=1
+    fi
+    if [ -d /sys/class/net ]; then
+        echo "NET_SYSFS_OK"
+    else
+        echo "NET_SYSFS_MISSING"
+        failed=1
+    fi
+    if ps; then
+        echo "PS_OK"
+    else
+        echo "PS_FAILED"
+        failed=1
+    fi
+    if echo "infinitOS" > /tmp/infinitos-write-test && [ "$(cat /tmp/infinitos-write-test)" = "infinitOS" ]; then
+        echo "TMPFS_OK"
+    else
+        echo "TMPFS_FAILED"
+        failed=1
+    fi
+    if [ "$failed" -eq 0 ]; then
+        echo "INFINITOS_REAL_TEST_OK"
+    else
+        echo "INFINITOS_REAL_TEST_FAILED"
+    fi
+    echo "INFINITOS_REAL_TEST_END"
+fi
+exec setsid cttyhack sh

@@ -30,4 +30,4 @@ The live USB must not auto-mount internal volumes read-write. Installation must 
 
 ## Current status (honest)
 
-The current prototype is a freestanding x86-64 kernel that requests a framebuffer and draws a static preview. It does not yet have process isolation, user mode, a memory manager, disk drivers, a package manager, a secure update system, or a functioning application sandbox. None of the security goals above should be interpreted as already implemented.
+The Linux preview provides kernel/user separation, virtual memory, processes and several device drivers through Linux. Its initramfs currently starts a root BusyBox shell for development; that shell is not an application sandbox. The custom infinitOS per-app permission system, capability boundary, package manager, secure updates, signed boot chain and verified Secure Boot are not implemented. Linux's presence does not make the preview secure for daily use or make the custom security goals complete.

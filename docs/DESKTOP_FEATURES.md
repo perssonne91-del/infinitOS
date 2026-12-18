@@ -1,34 +1,29 @@
-# Desktop features: language, menu bar and gaming mode
+# Desktop features roadmap
 
-## Languages
-- First supported interface languages: French (fr-FR) and English (en-US).
-- The language selector belongs exclusively in Settings (Settings > Language); it must not appear in the top menu bar or quick controls.
-- All system-owned strings must use translation keys; do not hardcode visible text in each app.
-- Store the selected locale in user settings and apply it without rebooting.
-- Provide a safe fallback to English when a translation key is missing.
-- Dates, times, number formats and keyboard layouts must follow the selected locale independently.
-- The current kernel preview has no language selector, settings service, input handling, translation catalog or persistent preferences yet.
+## Current status
 
-## Top menu bar
-- Persistent translucent top bar inspired by desktop menu bars, with infinitOS identity, app menus, system quick controls and a clock.
-- Quick controls planned: Wi-Fi/network, sound, battery/power, notifications and Gaming Mode. Do not put a language selector or language shortcut here.
-- Clock must use the system real-time clock/time service and user-selected 12/24-hour format.
-- Current preview draws static menu labels and placeholders (WIFI, SOUND, --:--). They are not interactive and do not report actual device state.
+The Linux preview provides a real text console and BusyBox shell. It does not provide the Liquid Glass desktop, window compositor, app launcher, media bar or graphical settings. The former custom-kernel desktop experiments are not part of this branch.
+
+## Top menu bar and quick controls
+
+Planned controls include network, sound, battery/power, notifications and Gaming Mode. A language selector belongs in Settings, not in the top bar. Wi-Fi, Bluetooth, battery and audio must show unavailable until real drivers and status providers exist; they must not display fabricated values.
+
+The clock must come from a real system time service and follow the selected locale.
+
+## Window manager
+
+Planned features include draggable and resizable windows, minimize, maximize/restore, close, focus handling and multiple application processes. These controls must operate on real window surfaces, not just drawn rectangles.
 
 ## Gaming Mode
-- User can enable/disable Gaming Mode from the top bar quick controls and Settings.
-- When enabled: prioritize foreground game processes, reduce background work and nonessential notifications, select a performance-oriented power profile where supported, and expose an on-screen status indicator.
-- Never silently overclock hardware, disable security protections, or terminate user apps.
-- Provide a clear exit/toggle path and restore normal power/scheduling policies when disabled.
-- Gaming Mode must not claim FPS gains until measured on supported hardware.
-- Current kernel preview only displays GAME MODE: OFF; no scheduler, power manager, game detection, notification service or functional toggle exists yet.
+
+Gaming Mode is a future settings and scheduler feature. It must not silently overclock hardware, disable security protections or terminate applications. Performance claims require measurements on supported hardware.
 
 ## Implementation order
-1. Add keyboard and pointer input support plus a window/event system.
-2. Add locale catalogs and a user settings service; implement FR/EN switching only through Settings and persist the choice.
-3. Add a real clock/RTC and status providers for network, audio and battery.
-4. Implement the quick-controls popover and Gaming Mode state service.
-5. Connect Gaming Mode to scheduler and power-management policies, with tests.
-6. Add automated tests for missing translations, locale persistence, toggle/restore behavior and security invariants.
 
-Do not describe these features as complete until the controls work on real hardware and tests pass.
+1. Add a real display server or compositor and input routing.
+2. Add locale catalogs and a persistent Settings service.
+3. Add real clock, network, audio and battery status providers.
+4. Implement the quick-controls popover and Gaming Mode state service.
+5. Add automated tests for translations, persistence, device absence and security invariants.
+
+Do not describe a desktop feature as complete until it works in the Linux user space and has tests.
