@@ -1,59 +1,82 @@
 # infinitOS
 
-**An independent operating-system project. Active target: infinitOS x64.**
+**Experimental Linux-based x86-64 live preview.**
 
-infinitOS is an original kernel project. It does not use the Linux, Windows or BSD kernel. The current boot stage uses Limine as a third-party bootloader; Limine is not the OS kernel. GitHub Actions uses Ubuntu only as a build machine.
+This branch boots a real Linux kernel with Limine and a BusyBox initramfs. It is not an original-kernel project and it is not a complete operating system. Limine displays an original `infinitOS / beyond limit` splash; the post-boot interface is a text console, and the Liquid Glass desktop has not been ported to this Linux branch.
 
-## Editions and order
+## What works in this preview
 
-1. **infinitOS x64** — first development target for compatible Intel/AMD x86-64 PCs.
-2. **infinitOS x32** — separate IA-32 build after the x64 foundation is stable. Some, but not all, Intel Atom processors support 32-bit-only operation.
-3. **infinitOS Mobile** — future ARM64 custom Android ROM for selected phones, not a rewritten mobile kernel.
+- BIOS and UEFI optical boot through Limine, tested with QEMU.
+- An original generated splash wallpaper with the infinitOS infinity mark and `beyond limit` branding.
+- Linux kernel `v6.12.99`, pinned to commit `720e8bcaa674dfa40b989207d6cdb44b3aaa8db6`.
+- Real initramfs execution, ELF and script binaries, `/proc`, `/sys`, `/dev`, devtmpfs and tmpfs.
+- A real BusyBox shell with commands such as `uname`, `ps`, `ls`, `cat`, `mount`, `ip` and `ifconfig`.
+- A real hardware report with CPU/DMI information, PCI/USB IDs, bound drivers and network interfaces.
+- A self-test boot entry that checks the real process, sysfs, device and network-sysfs interfaces.
+- An optional Wine x86-64 payload that executes a real PE32+ program and verifies Win32 file I/O (see [Wine compatibility](docs/WINE.md)).
+- Kernel configuration for AHCI/SATA, USB xHCI and mass storage, Intel Ethernet, PS/2 input, serial and VGA consoles. These are build-time capabilities, not a claim of support for every device.
 
-## Current implementation status
+The QEMU logs also show real driver discovery for AHCI, Intel Ethernet and PS/2 devices. Network configuration, Wi-Fi, Bluetooth and audio are not implemented as user-facing services.
 
-- [x] Freestanding x86-64 C kernel entry and Limine framebuffer request.
-- [x] Static graphical desktop preview with nine default-app tiles.
-- [x] BIOS/UEFI ISO build and QEMU boot smoke tests.
-- [x] Initial host-side PE32+ AMD64 file inspector with bounds/alignment validation and unit tests.
-- [ ] PE image mapping, relocations, imports, dynamic linking and executable process launch.
-- [ ] Win32 API/runtime compatibility; Windows applications and games are not yet runnable.
-- [ ] CPU exceptions, IDT, timer and safe diagnostics.
-- [ ] Physical/virtual memory managers, heap and kernel/user separation.
-- [ ] Keyboard, mouse/touchpad, PCI, USB and device drivers.
-- [ ] Scheduler, threads, processes, system calls and IPC.
-- [ ] Task Manager backed by real process and device telemetry.
-- [ ] Storage drivers, partitions, VFS and filesystems.
-- [ ] Ethernet, selected Wi-Fi chipsets, Bluetooth, audio and accelerated graphics.
-- [ ] Window manager, compositor, interactive desktop and functional applications.
-- [ ] French/English settings, real status indicators and Gaming Mode.
-- [ ] Application permissions, sandbox, signed packages and secure updates.
-- [ ] Verified Secure Boot chain with key enrollment, signature verification and recovery.
-- [ ] Safe live USB and graphical installer.
-- [ ] x32 and selected-device Mobile editions.
+## What is not implemented
 
-The nine desktop tiles are visual placeholders, not working applications. The current ISO is a development preview, not a complete OS, safe installer or daily-use system.
-
-## Windows .exe compatibility
-
-The first real code milestone is a defensive PE32+ AMD64 inspector in `src/compat/pe64.c`, with tests in `tests/pe64_test.c`. It validates DOS/PE signatures, AMD64 architecture, PE32+ headers, section-table bounds, alignment and section ranges. **It does not map, load or execute an EXE.** Execution requires virtual memory, isolated processes, an x86-64 user ABI, relocations, imports, runtime libraries and a Win32 compatibility layer. Compatibility will be incremental and application-tested, never universal by assumption. Epic Games Store/Fortnite are not supported; anti-cheat and publisher support are independent blockers.
-
-## Security and Secure Boot
-
-Secure Boot is a required release goal, not a currently available feature. It must verify the complete boot chain and signed system components using an explicitly managed trust key, with a documented recovery/key-enrollment path. Until that is implemented and tested on real UEFI hardware, infinitOS must report verified boot as unavailable. No OS can honestly be guaranteed "unhackable".
+- Liquid Glass windows, animations and the infinitOS application suite.
+- Disk installation, a safe installer or persistent system storage.
+- Wi-Fi, Bluetooth, audio, accelerated graphics or a graphical session.
+- General Windows `.exe` and Win32 compatibility. Only the optional x86-64 PE32+ file-I/O milestone is included; 32-bit applications, GUI applications and games remain unsupported.
+- The custom infinitOS per-application sandbox, signed updates and verified Secure Boot.
+- A daily-use or production-ready operating system.
 
 ## Build
 
-Pushes to `main` trigger GitHub Actions. The workflow runs PE64 parser unit tests, builds the ISO, checks BIOS/UEFI boot entries, smoke-tests QEMU boot and uploads the ISO with its SHA-256 checksum. QEMU tests do not guarantee that every physical PC will boot.
+The build downloads the pinned Linux source into `build/linux-src` and keeps all generated files under `build/`. It requires a static BusyBox at `/bin/busybox` and Limine in `./limine`.
 
-## Engineering plans
+On Debian/Ubuntu, the main build dependencies are:
 
+```sh
+sudo apt-get install build-essential flex bison bc cpio busybox-static \
+  libelf-dev libssl-dev xz-utils git python3 xorriso
+```
+
+For the optional Wine payload, also install `wine64 libwine gcc-mingw-w64-x86-64 fonts-dejavu-core`. The normal `make iso` build does not include Wine.
+
+Clone Limine's `v8.7.0-binary` release into `limine`, then run:
+
+```sh
+make iso
+```
+
+To build the ISO whose default boot entry runs the userspace self-test:
+
+```sh
+INFINITOS_TEST=1 make iso
+```
+
+To include the Wine compatibility milestone and its required PE32+ self-test:
+
+```sh
+INFINITOS_WINE=1 INFINITOS_TEST=1 make iso
+```
+
+The normal entry starts the BusyBox shell directly. The self-test entry prints `INFINITOS_REAL_TEST_OK` only when its real checks pass, then starts the shell. Wine builds additionally require the loader status and the file written by the Windows test program before printing `INFINITOS_WINE_TEST_OK`.
+
+For an existing source/build tree, `LINUX_SRC`, `LINUX_BUILD_DIR`, `LIMINE_DIR` and `BUSYBOX` can be supplied as environment variables. See [the Linux base guide](docs/LINUX_BASE.md) and [the Wine guide](docs/WINE.md) for details.
+
+## Test
+
+The GitHub Actions workflow builds the ISO and checks the kernel release and `INFINITOS_REAL_TEST_OK` marker in both BIOS and UEFI QEMU boots. Wine-enabled builds also require `INFINITOS_WINE_LOADER_RC=0`, `INFINITOS_WINE_EXEC_OK` and `INFINITOS_WINE_TEST_OK`. `linux/qemu_smoke.sh` waits for the markers instead of waiting for a fixed timeout. Kernel informational messages are quiet on the graphical console; serial userspace diagnostics remain available. A successful boot does not prove support for physical hardware, every UTM configuration or every Windows application.
+
+## Engineering documents
+
+- [Linux base and current scope](docs/LINUX_BASE.md)
+- [Wine compatibility milestone](docs/WINE.md)
 - [Architecture](docs/ARCHITECTURE.md)
-- [Security model](docs/SECURITY.md)
-- [Task Manager, hardware and gaming compatibility](docs/TASK_MANAGER_AND_COMPATIBILITY.md)
-- [Desktop language, top bar and Gaming Mode](docs/DESKTOP_FEATURES.md)
-- [Run infinitOS in UTM](docs/UTM.md)
+- [Security model and limits](docs/SECURITY.md)
+- [Run in UTM](docs/UTM.md)
+- [Dell Vostro 1500 hardware notes](docs/VOSTRO_1500.md)
+- [Desktop roadmap](docs/DESKTOP_FEATURES.md)
+- [Hardware and compatibility roadmap](docs/TASK_MANAGER_AND_COMPATIBILITY.md)
 
 ## License
 
-Original infinitOS source: MIT. Third-party components retain their own licenses.
+Linux and BusyBox are third-party components and retain their own licenses, including the GNU GPL. Limine retains its own license. The optional Wine payload retains the Wine LGPL license and its distribution copyright notice. This branch does not relicense those third-party components.
