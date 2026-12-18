@@ -37,6 +37,7 @@ The current preview draws a real CMOS date/time in the top bar. Wi-Fi, Bluetooth
 
 - The ISO is x86-64 only; it is not an ARM64 build.
 - The current preview has a framebuffer desktop and a very small PS/2 terminal. Most desktop icons are placeholders.
+- The PS/2 mouse supports window dragging, close, minimize, maximize/restore, and right/bottom edge resizing. Application contents are still previews.
 - Wi-Fi, Bluetooth, audio, USB input, touchpad, file storage, games, and Windows EXE execution are not yet implemented.
 - The GitHub Actions QEMU test checks that the kernel starts and draws its framebuffer. It is not a guarantee that every UTM version or Mac configuration will boot.
 - Do not install it to a real disk. Use the ISO as a virtual CD/DVD for now.

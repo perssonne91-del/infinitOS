@@ -15,6 +15,13 @@
 - Clock must use the system real-time clock/time service and user-selected 12/24-hour format.
 - The current preview draws a translucent top bar, animated wallpaper, rounded glass panels, a dock, a real CMOS date/time and explicit **N/A** status labels for Wi-Fi, Bluetooth and battery. Menu labels are visual placeholders; those status labels do not report fabricated device state because the corresponding drivers and status providers are not implemented yet.
 
+## Window controls
+- The PS/2 mouse can open an app from a desktop tile, the side bar or the dock.
+- The title bar supports dragging, close, minimize, and maximize/restore buttons.
+- A maximized window fills the desktop below the top bar; activating restore returns to its previous geometry.
+- The right and bottom edges, including the bottom-right corner, resize the window with a 280x180 minimum when the display allows it.
+- Only one application window is managed at a time. The application contents remain previews; these window controls do not make the apps, audio, MP3 playback, network services or Windows compatibility functional.
+
 ## Gaming Mode
 - User can enable/disable Gaming Mode from the top bar quick controls and Settings.
 - When enabled: prioritize foreground game processes, reduce background work and nonessential notifications, select a performance-oriented power profile where supported, and expose an on-screen status indicator.

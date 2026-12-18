@@ -739,7 +739,15 @@ static unsigned mouse_packet_index;
 static uint8_t mouse_buttons;
 static int active_app = -1;
 static int window_x = -1, window_y = -1;
+static int window_width = -1, window_height = -1;
+static int window_minimized, window_maximized;
+static int window_restore_x = -1, window_restore_y = -1;
+static int window_restore_width = -1, window_restore_height = -1;
 static int window_dragging, drag_dx, drag_dy;
+static int window_resize_mode;
+static int resize_start_mouse_x, resize_start_mouse_y;
+static int resize_start_window_x, resize_start_window_y;
+static int resize_start_window_width, resize_start_window_height;
 static uint64_t window_opened_ms;
 static const char *app_names[9] = {
     "INFINIT BROWSER","INFINIT STORE","TERMINAL","SETTINGS","FILES",
@@ -764,18 +772,78 @@ static void mouse_init(void) {
     }
 }
 static void window_layout(uint64_t *x, uint64_t *y, uint64_t *w, uint64_t *h) {
-    *w=fb->width>560?520:fb->width-24;
-    *h=fb->height>360?270:fb->height-100;
-    *x=window_x>=0?(uint64_t)window_x:(fb->width-*w)/2;
-    *y=window_y>=0?(uint64_t)window_y:(fb->height-*h)/2;
-    uint64_t elapsed=animation_ms-window_opened_ms;
-    if(elapsed<180) *y+=(180-elapsed)*24/180;
-    if(*x+*w>fb->width) *x=fb->width-*w;
-    if(*y+*h>fb->height) *y=fb->height-*h;
-    if(*y<44) *y=44;
+    uint64_t fw = fb->width, fh = fb->height;
+    uint64_t top = fh > 44 ? 44 : 0;
+    uint64_t default_w = fw > 560 ? 520 : (fw > 24 ? fw-24 : fw);
+    uint64_t default_h = fh > 360 ? 270 : (fh > 100 ? fh-100 : fh);
+    if (window_maximized) {
+        *x = 0;
+        *y = top;
+        *w = fw;
+        *h = fh > top ? fh-top : 1;
+        return;
+    }
+    *w = window_width > 0 ? (uint64_t)window_width : default_w;
+    *h = window_height > 0 ? (uint64_t)window_height : default_h;
+    if (*w > fw) *w = fw ? fw : 1;
+    if (*h > fh) *h = fh ? fh : 1;
+    *x = window_x >= 0 ? (uint64_t)window_x : (fw-*w)/2;
+    *y = window_y >= 0 ? (uint64_t)window_y : (fh-*h)/2;
+    uint64_t elapsed = animation_ms-window_opened_ms;
+    if (!window_dragging && !window_resize_mode && elapsed<180)
+        *y+=(180-elapsed)*24/180;
+    if (*x+*w>fw) *x=fw>*w?fw-*w:0;
+    if (*y+*h>fh) *y=fh>*h?fh-*h:0;
+    if (*y<top) *y=top;
+}
+static void window_materialize(void) {
+    uint64_t x, y, w, h;
+    window_layout(&x,&y,&w,&h);
+    window_x=(int)x; window_y=(int)y;
+    window_width=(int)w; window_height=(int)h;
+}
+static void window_reset_geometry(void) {
+    window_x=-1; window_y=-1; window_width=-1; window_height=-1;
+    window_minimized=0; window_maximized=0;
+    window_restore_x=-1; window_restore_y=-1;
+    window_restore_width=-1; window_restore_height=-1;
+    window_dragging=0; window_resize_mode=0;
+}
+static void window_toggle_maximize(void) {
+    if (!window_maximized) {
+        uint64_t x, y, w, h;
+        window_layout(&x,&y,&w,&h);
+        window_restore_x=window_x>=0?(int)window_x:(int)x;
+        window_restore_y=window_y>=0?(int)window_y:(int)y;
+        window_restore_width=window_width>0?(int)window_width:(int)w;
+        window_restore_height=window_height>0?(int)window_height:(int)h;
+        window_maximized=1;
+    } else {
+        window_maximized=0;
+        if (window_restore_x>=0) window_x=window_restore_x;
+        if (window_restore_y>=0) window_y=window_restore_y;
+        if (window_restore_width>0) window_width=window_restore_width;
+        if (window_restore_height>0) window_height=window_restore_height;
+    }
+    window_dragging=0;
+    window_resize_mode=0;
+}
+static void window_controls_draw(uint64_t x, uint64_t y, uint64_t w) {
+    if (w<100) return;
+    uint64_t minimize_x=x+w-82, maximize_x=x+w-56, close_x=x+w-30;
+    rounded_rect(minimize_x,y+7,20,20,6,0x00c7def2);
+    rounded_rect(maximize_x,y+7,20,20,6,0x00c7def2);
+    rounded_rect(close_x,y+7,20,20,6,0x00df6674);
+    rect(minimize_x+5,y+16,10,2,0x00213d5a);
+    rect(maximize_x+5,y+11,10,1,0x00213d5a);
+    rect(maximize_x+5,y+11,1,10,0x00213d5a);
+    rect(maximize_x+14,y+11,1,10,0x00213d5a);
+    rect(maximize_x+5,y+20,10,1,0x00213d5a);
+    line((int64_t)close_x+6,(int64_t)y+12,(int64_t)close_x+14,(int64_t)y+22,0x00ffffff);
+    line((int64_t)close_x+14,(int64_t)y+12,(int64_t)close_x+6,(int64_t)y+22,0x00ffffff);
 }
 static void app_draw(void) {
-    if(!fb || active_app<0) return;
+    if(!fb || active_app<0 || window_minimized) return;
     uint64_t w,h,x,y;
     window_layout(&x,&y,&w,&h);
     glass_panel(x, y, w, h, 16, 0);
@@ -783,8 +851,7 @@ static void app_draw(void) {
     rect_blend(x+16, y+33, w-32, 1, 0x50ffffff);
     app_icon(x+10, y+7, 20, active_app);
     text(x+40,y+13,app_names[active_app],0x00213d5a,1);
-    rounded_rect(x+w-30,y+7,20,20,6,0x00df6674);
-    text(x+w-24,y+13,"X",0x00ffffff,1);
+    window_controls_draw(x,y,w);
     if(active_app==2) {
         rounded_rect(x+10,y+44,w-20,h-54,10,0x001b2738);
         text(x+22,y+56,"INFINITOS TERMINAL",0x00e8f4ff,1);
@@ -818,7 +885,7 @@ static void desktop_redraw(void) {
     int buffered = fb->width<=1920 && fb->height<=1080 && fb->bpp==32;
     if(buffered) draw_target=back_buffer;
     desktop();
-    if(active_app>=0) app_draw();
+    if(active_app>=0 && !window_minimized) app_draw();
     if(terminal_open) terminal_draw();
     cursor_draw();
     if(buffered) {
@@ -827,22 +894,60 @@ static void desktop_redraw(void) {
     }
 }
 static void open_app(int app) {
+    if(app<0 || app>8) return;
+    if(active_app==app && window_minimized) {
+        window_minimized=0;
+        window_opened_ms=animation_ms;
+        desktop_redraw();
+        return;
+    }
     active_app=app;
-    window_x=-1; window_y=-1; window_dragging=0;
+    window_reset_geometry();
     window_opened_ms=animation_ms;
     dock_pulse_ms=animation_ms;
     desktop_redraw();
 }
 static void mouse_click(void) {
     if(!fb) return;
-    if(active_app>=0) {
+    if(active_app>=0 && !window_minimized) {
         uint64_t w,h,x,y;
         window_layout(&x,&y,&w,&h);
-        if(mouse_x>=(int)x && mouse_x<(int)(x+w) && mouse_y>=(int)y && mouse_y<(int)(y+34)) {
-            if(mouse_x>=(int)(x+w-34)) { active_app=-1; window_dragging=0; }
-            else { window_dragging=1; drag_dx=mouse_x-(int)x; drag_dy=mouse_y-(int)y; }
+        int inside=mouse_x>=(int)x && mouse_x<(int)(x+w) &&
+                   mouse_y>=(int)y && mouse_y<(int)(y+h);
+        if(inside) {
+            if(mouse_y<(int)(y+34)) {
+                if(w>=100 && mouse_x>=(int)(x+w-82) && mouse_x<(int)(x+w-62)) {
+                    window_minimized=1;
+                    window_dragging=0;
+                    window_resize_mode=0;
+                } else if(w>=100 && mouse_x>=(int)(x+w-56) && mouse_x<(int)(x+w-36)) {
+                    window_toggle_maximize();
+                } else if(w>=100 && mouse_x>=(int)(x+w-30) && mouse_x<(int)(x+w-10)) {
+                    active_app=-1;
+                    window_reset_geometry();
+                } else if(!window_maximized) {
+                    window_materialize();
+                    window_dragging=1;
+                    drag_dx=mouse_x-window_x;
+                    drag_dy=mouse_y-window_y;
+                }
+            } else {
+                int right=mouse_x>=(int)(x+w-8) && mouse_x<(int)(x+w);
+                int bottom=mouse_y>=(int)(y+h-8) && mouse_y<(int)(y+h);
+                if((right || bottom) && w>=100 && h>=80) {
+                    window_materialize();
+                    window_resize_mode=(right?1:0)|(bottom?2:0);
+                    resize_start_mouse_x=mouse_x;
+                    resize_start_mouse_y=mouse_y;
+                    resize_start_window_x=window_x;
+                    resize_start_window_y=window_y;
+                    resize_start_window_width=window_width;
+                    resize_start_window_height=window_height;
+                }
+            }
+            desktop_redraw();
+            return;
         }
-        desktop_redraw(); return;
     }
     const int side_apps[5] = {0,1,2,3,8};
     for(int i=0;i<5;i++) {
@@ -887,9 +992,46 @@ static void mouse_poll(void) {
     if(fb && nx>=(int)fb->width) nx=(int)fb->width-1;
     if(fb && ny>=(int)fb->height) ny=(int)fb->height-1;
     uint8_t buttons=mouse_packet[0]&7u;
-    if(nx!=mouse_x || ny!=mouse_y) { mouse_x=nx; mouse_y=ny; if(window_dragging && active_app>=0) { window_x=mouse_x-drag_dx; window_y=mouse_y-drag_dy; if(window_x<0) window_x=0; if(window_y<44) window_y=44; } desktop_redraw(); }
+    if(nx!=mouse_x || ny!=mouse_y) {
+        mouse_x=nx; mouse_y=ny;
+        if(active_app>=0 && !window_minimized && !window_maximized) {
+            if(window_dragging) {
+                window_x=mouse_x-drag_dx;
+                window_y=mouse_y-drag_dy;
+                if(window_x<0) window_x=0;
+                if(window_y<44) window_y=44;
+            }
+            if(window_resize_mode) {
+                int64_t min_w=280, min_h=180;
+                if(fb->width<(uint64_t)min_w) min_w=(int64_t)fb->width;
+                if(fb->height<(uint64_t)min_h) min_h=(int64_t)fb->height;
+                int64_t max_w=(int64_t)fb->width-resize_start_window_x;
+                int64_t max_h=(int64_t)fb->height-resize_start_window_y;
+                if(max_w<1) max_w=1;
+                if(max_h<1) max_h=1;
+                if(min_w>max_w) min_w=max_w;
+                if(min_h>max_h) min_h=max_h;
+                int64_t new_w=resize_start_window_width+(mouse_x-resize_start_mouse_x);
+                int64_t new_h=resize_start_window_height+(mouse_y-resize_start_mouse_y);
+                if(window_resize_mode&1) {
+                    if(new_w<min_w) new_w=min_w;
+                    if(new_w>max_w) new_w=max_w;
+                    window_width=(int)new_w;
+                }
+                if(window_resize_mode&2) {
+                    if(new_h<min_h) new_h=min_h;
+                    if(new_h>max_h) new_h=max_h;
+                    window_height=(int)new_h;
+                }
+            }
+        }
+        desktop_redraw();
+    }
     if((buttons&1u) && !(mouse_buttons&1u)) mouse_click();
-    if(!(buttons&1u)) window_dragging=0;
+    if(!(buttons&1u)) {
+        window_dragging=0;
+        window_resize_mode=0;
+    }
     mouse_buttons=buttons;
 }
 
