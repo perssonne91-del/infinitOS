@@ -13,26 +13,29 @@ infinitOS is an original kernel project. It does not use the Linux, Windows or B
 ## Current implementation status
 
 - [x] Freestanding x86-64 C kernel entry and Limine framebuffer request.
-- [x] Static graphical desktop preview with nine default-app tiles.
+- [x] Animated Liquid Glass desktop preview with nine default-app tiles.
+- [x] Double-buffered framebuffer presentation, PS/2 input and CMOS date/time.
+- [x] Basic single-window controls: drag, close, minimize, maximize/restore and right/bottom edge resizing.
+- [x] Kernel-hosted graphical Terminal preview with PS/2 input and real parsing for `HELP`, `ABOUT`, `VERSION`, `ECHO`, `DATE`, `TIME`, `CLEAR` and `EXIT`.
 - [x] BIOS/UEFI ISO build and QEMU boot smoke tests.
 - [x] Initial host-side PE32+ AMD64 file inspector with bounds/alignment validation and unit tests.
 - [ ] PE image mapping, relocations, imports, dynamic linking and executable process launch.
 - [ ] Win32 API/runtime compatibility; Windows applications and games are not yet runnable.
 - [ ] CPU exceptions, IDT, timer and safe diagnostics.
 - [ ] Physical/virtual memory managers, heap and kernel/user separation.
-- [ ] Keyboard, mouse/touchpad, PCI, USB and device drivers.
+- [ ] USB keyboard, mouse/touchpad, PCI, USB and device drivers.
 - [ ] Scheduler, threads, processes, system calls and IPC.
 - [ ] Task Manager backed by real process and device telemetry.
 - [ ] Storage drivers, partitions, VFS and filesystems.
 - [ ] Ethernet, selected Wi-Fi chipsets, Bluetooth, audio and accelerated graphics.
-- [ ] Window manager, compositor, interactive desktop and functional applications.
+- [ ] Advanced window manager, multiple windows and user-process applications.
 - [ ] French/English settings, real status indicators and Gaming Mode.
 - [ ] Application permissions, sandbox, signed packages and secure updates.
 - [ ] Verified Secure Boot chain with key enrollment, signature verification and recovery.
 - [ ] Safe live USB and graphical installer.
 - [ ] x32 and selected-device Mobile editions.
 
-The nine desktop tiles are visual placeholders, not working applications. The current ISO is a development preview, not a complete OS, safe installer or daily-use system.
+Eight desktop tiles remain visual placeholders. Terminal is a kernel-hosted preview with real input and command parsing, not a user process or POSIX shell. The current ISO is a development preview, not a complete OS, safe installer or daily-use system.
 
 ## Windows .exe compatibility
 
@@ -44,7 +47,7 @@ Secure Boot is a required release goal, not a currently available feature. It mu
 
 ## Build
 
-Pushes to `main` trigger GitHub Actions. The workflow runs PE64 parser unit tests, builds the ISO, checks BIOS/UEFI boot entries, smoke-tests QEMU boot and uploads the ISO with its SHA-256 checksum. QEMU tests do not guarantee that every physical PC will boot.
+Pushes to `main` trigger GitHub Actions. The workflow runs PE64, PMM/VMM and terminal-state unit tests, builds the ISO, checks BIOS/UEFI boot entries, smoke-tests QEMU boot and uploads the ISO with its SHA-256 checksum. QEMU tests do not guarantee that every physical PC will boot.
 
 ## Engineering plans
 
