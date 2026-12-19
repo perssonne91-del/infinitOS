@@ -206,11 +206,11 @@ static void line(int64_t x0, int64_t y0, int64_t x1, int64_t y1, uint32_t c) {
 }
 static void glass_panel(uint64_t x, uint64_t y, uint64_t w, uint64_t h, uint64_t r, int dark) {
     if (w < 4 || h < 4) return;
-    rounded_rect_blend(x+4, y+7, w, h, r, 0x38000000);
-    rounded_rect_blend(x, y, w, h, r, 0x58ffffff);
+    rounded_rect_blend(x+4, y+7, w, h, r, 0x30000000);
+    rounded_rect_blend(x, y, w, h, r, dark ? 0x28101c33 : 0x30ffffff);
     rounded_rect_blend(x+1, y+1, w-2, h-2, r > 0 ? r-1 : 0,
-                       dark ? 0xb8101c33 : 0xb8eaf4ff);
-    rect_blend(x+r, y+1, w > 2*r ? w-2*r : 1, 1, 0x80ffffff);
+                       dark ? 0x58101c33 : 0x38eaf4ff);
+    rect_blend(x+r, y+1, w > 2*r ? w-2*r : 1, 1, 0x60ffffff);
 }
 static uint32_t triangle_wave(uint32_t value, uint32_t period) {
     uint32_t cycle = value % (period * 2);
@@ -727,8 +727,8 @@ static void keyboard_handle(uint8_t sc) {
     }
 }
 static void keyboard_poll(void) {
-    /* Status bit 0 means the controller has a byte ready. */
-    if (inb(0x64) & 1u) keyboard_handle(inb(0x60));
+    uint8_t status = inb(0x64);
+    if ((status & 1u) && !(status & 0x20u)) keyboard_handle(inb(0x60));
 }
 
 
@@ -847,11 +847,13 @@ static void app_draw(void) {
     uint64_t w,h,x,y;
     window_layout(&x,&y,&w,&h);
     glass_panel(x, y, w, h, 16, 0);
-    rect_blend(x+1, y+1, w-2, 34, 0x60d2e3f4);
+    rect_blend(x+1, y+1, w-2, 34, 0xb0d2e3f4);
     rect_blend(x+16, y+33, w-32, 1, 0x50ffffff);
     app_icon(x+10, y+7, 20, active_app);
     text(x+40,y+13,app_names[active_app],0x00213d5a,1);
     window_controls_draw(x,y,w);
+    if(active_app!=2 && w>24 && h>50)
+        rounded_rect_blend(x+8,y+42,w-16,h-50,12,0xb0ffffff);
     if(active_app==2) {
         rounded_rect(x+10,y+44,w-20,h-54,10,0x001b2738);
         text(x+22,y+56,"INFINITOS TERMINAL",0x00e8f4ff,1);
@@ -1054,9 +1056,9 @@ void kmain(void) {
     }
     mouse_init();
     desktop_redraw();
-    if(mouse_available) { serial_write("PS/2 mouse active.\\r\\n"); cursor_draw(); }
-    else serial_write("PS/2 mouse unavailable.\\r\\n");
-    serial_write("PS/2 keyboard polling active. Press F1 for terminal.\\r\\n");
+    if(mouse_available) { serial_write("PS/2 mouse active.\r\n"); cursor_draw(); }
+    else serial_write("PS/2 mouse unavailable.\r\n");
+    serial_write("PS/2 keyboard polling active. Press F1 for terminal.\r\n");
     uint64_t last_frame_ms = 0;
     for (;;) {
         timer_poll();
