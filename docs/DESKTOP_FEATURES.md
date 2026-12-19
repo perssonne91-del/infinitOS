@@ -25,7 +25,14 @@
 - The title bar supports dragging, close, minimize, and maximize/restore buttons.
 - A maximized window fills the desktop below the top bar; activating restore returns to its previous geometry.
 - The right and bottom edges, including the bottom-right corner, resize the window with a 280x180 minimum when the display allows it.
-- Only one application window is managed at a time. The application contents remain previews; these window controls do not make the apps, audio, MP3 playback, network services or Windows compatibility functional.
+- Only one application window is managed at a time. Other application contents remain previews; these window controls do not make the apps, audio, MP3 playback, network services or Windows compatibility functional.
+
+## Terminal
+- The Terminal tile opens a graphical, kernel-hosted terminal and routes PS/2 keyboard input while it is active.
+- Implemented commands: `HELP`, `ABOUT`, `VERSION`, `ECHO`, `DATE`, `TIME`, `CLEAR` and `EXIT`.
+- `DATE` and `TIME` use the real CMOS RTC and report `N/A` when it is unavailable.
+- The F1 recovery terminal remains available and shares the same bounded input state.
+- This is not a POSIX shell, a user process, a filesystem interface or an isolated application environment.
 
 ## Gaming Mode
 - User can enable/disable Gaming Mode from the top bar quick controls and Settings.

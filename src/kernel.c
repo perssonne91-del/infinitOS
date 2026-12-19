@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include <stddef.h>
+#include "apps/terminal.h"
 #include "mm/pmm.h"
 #include "mm/vmm.h"
 
@@ -398,14 +399,18 @@ case 'A':return A; case 'B':return B; case 'C':return C; case 'D':return D;
         default:return blank;
     }
 }
-static void text(uint64_t x,uint64_t y,const char *s,uint32_t color,uint64_t scale) {
-    while (*s) {
+static void text_n(uint64_t x,uint64_t y,const char *s,uint32_t color,uint64_t scale,uint64_t max_chars) {
+    while (*s && max_chars) {
         const uint8_t *g=glyph(*s++);
         for (uint64_t col=0;col<5;col++)
             for (uint64_t row=0;row<7;row++)
                 if (g[col] & (1u<<row)) rect(x+col*scale,y+row*scale,scale,scale,color);
         x += 6*scale;
+        max_chars--;
     }
+}
+static void text(uint64_t x,uint64_t y,const char *s,uint32_t color,uint64_t scale) {
+    text_n(x,y,s,color,scale,UINT64_MAX);
 }
 static int mouse_x = -1, mouse_y = -1;
 static uint64_t dock_pulse_ms;
@@ -629,9 +634,7 @@ static void desktop(void) {
  * USB HID and laptop I2C-HID touchpads need separate drivers. */
 static int terminal_open;
 static int left_shift, right_shift;
-static char terminal_line[96];
-static size_t terminal_length;
-static const char *terminal_output = "Type HELP for commands.";
+static struct terminal_state terminal;
 static const char *keymap[2][58] = {
     {
         [2]="1",[3]="2",[4]="3",[5]="4",[6]="5",[7]="6",[8]="7",[9]="8",[10]="9",[11]="0",
@@ -652,50 +655,49 @@ static const char *keymap[2][58] = {
     }
 };
 
-static int string_equal(const char *a, const char *b) {
-    while (*a && *b && *a == *b) { ++a; ++b; }
-    return *a == 0 && *b == 0;
-}
 static void desktop_redraw(void);
+static void terminal_close_active(void);
+static int terminal_app_active(void);
+
+static void terminal_datetime(char date[11], char time[9]) {
+    char value[20];
+    if (!rtc_valid) {
+        date[0] = 'N'; date[1] = '/'; date[2] = 'A'; date[3] = 0;
+        time[0] = 'N'; time[1] = '/'; time[2] = 'A'; time[3] = 0;
+        return;
+    }
+    format_datetime(value);
+    for (unsigned i = 0; i < 10; i++) date[i] = value[i];
+    date[10] = 0;
+    for (unsigned i = 0; i < 8; i++) time[i] = value[11+i];
+    time[8] = 0;
+}
 static void terminal_draw(void) {
-    if (!fb || !terminal_open) return;
+    if (!fb || !terminal_open || fb->width < 16) return;
     uint64_t w = fb->width > 540 ? 520 : fb->width - 16;
     uint64_t x = (fb->width - w) / 2;
     uint64_t y = 62;
+    uint64_t chars = w > 36 ? (w-36)/6 : 1;
     glass_panel(x, y, w, 174, 16, 1);
     rect_blend(x+16, y+1, w-32, 2, 0x60ffffff);
     text(x + 12, y + 12, "INFINITOS TERMINAL", 0x00ffffff, 1);
-    text(x + 12, y + 34, "HELP  ABOUT  VERSION  CLEAR  EXIT", 0x00a9c5e5, 1);
-    text(x + 12, y + 62, terminal_output, 0x00dce7f5, 1);
+    text_n(x + 12, y + 34, "HELP ECHO DATE TIME CLEAR EXIT", 0x00a9c5e5, 1, chars);
+    text_n(x + 12, y + 62, terminal.output, 0x00dce7f5, 1, chars);
     text(x + 12, y + 94, ">", 0x007b8cff, 1);
-    text(x + 24, y + 94, terminal_line, 0x00ffffff, 1);
-    text(x + 12, y + 146, "F1 CLOSE TERMINAL  |  ENTER RUN COMMAND", 0x008fa2bd, 1);
+    text_n(x + 24, y + 94, terminal.line, 0x00ffffff, 1, chars);
+    text_n(x + 12, y + 146, "F1 CLOSE  |  ENTER RUN COMMAND", 0x008fa2bd, 1, chars);
 }
 static void terminal_command(void) {
-    if (string_equal(terminal_line, "HELP")) {
-        terminal_output = "Commands: HELP ABOUT VERSION CLEAR EXIT";
-    } else if (string_equal(terminal_line, "ABOUT")) {
-        terminal_output = "Independent infinitOS x86-64 kernel.";
-    } else if (string_equal(terminal_line, "VERSION")) {
-        terminal_output = "infinitOS x64 development build.";
-    } else if (string_equal(terminal_line, "CLEAR")) {
-        terminal_output = "Terminal cleared.";
-    } else if (string_equal(terminal_line, "EXIT")) {
-        terminal_open = 0;
-        terminal_length = 0;
-        terminal_line[0] = 0;
-        desktop_redraw();
-        return;
-    } else if (terminal_length == 0) {
-        terminal_output = "Type HELP for commands.";
-    } else {
-        terminal_output = "Unknown command. Type HELP.";
-    }
+    char date[11], time[9];
+    terminal_datetime(date, time);
     serial_write("infinitOS terminal command: ");
-    serial_write(terminal_line);
+    serial_write(terminal.line);
     serial_write("\r\n");
-    terminal_length = 0;
-    terminal_line[0] = 0;
+    if (terminal_state_execute(&terminal, date, time, rtc_valid)) {
+        terminal_close_active();
+        return;
+    }
+    terminal_state_clear_line(&terminal);
     desktop_redraw();
 }
 static void keyboard_handle(uint8_t sc) {
@@ -706,23 +708,20 @@ static void keyboard_handle(uint8_t sc) {
     if (sc & 0x80) return;
     if (sc == 0x3b) {
         terminal_open = !terminal_open;
-        terminal_length = 0;
-        terminal_line[0] = 0;
+        terminal_state_clear_line(&terminal);
         desktop_redraw();
         return;
     }
-    if (!terminal_open) return;
+    if (!terminal_open && !terminal_app_active()) return;
     if (sc == 0x1c) { terminal_command(); return; }
     if (sc == 0x0e) {
-        if (terminal_length) terminal_line[--terminal_length] = 0;
+        terminal_state_backspace(&terminal);
         desktop_redraw();
         return;
     }
     if (sc < 58 && keymap[left_shift || right_shift][sc] &&
-        keymap[left_shift || right_shift][sc][0] &&
-        terminal_length + 1 < sizeof terminal_line) {
-        terminal_line[terminal_length++] = keymap[left_shift || right_shift][sc][0];
-        terminal_line[terminal_length] = 0;
+        keymap[left_shift || right_shift][sc][0]) {
+        terminal_state_input(&terminal, keymap[left_shift || right_shift][sc][0]);
         desktop_redraw();
     }
 }
@@ -749,6 +748,9 @@ static int resize_start_mouse_x, resize_start_mouse_y;
 static int resize_start_window_x, resize_start_window_y;
 static int resize_start_window_width, resize_start_window_height;
 static uint64_t window_opened_ms;
+static int terminal_app_active(void) {
+    return active_app==2 && !window_minimized;
+}
 static const char *app_names[9] = {
     "INFINIT BROWSER","INFINIT STORE","TERMINAL","SETTINGS","FILES",
     "INFINIT THEME","VIBZ MUSIC","CALCULATOR","INFINIT SECURITY"
@@ -809,6 +811,15 @@ static void window_reset_geometry(void) {
     window_restore_width=-1; window_restore_height=-1;
     window_dragging=0; window_resize_mode=0;
 }
+static void terminal_close_active(void) {
+    if (terminal_open) terminal_open=0;
+    else if (active_app==2) {
+        active_app=-1;
+        window_reset_geometry();
+    }
+    terminal_state_init(&terminal);
+    desktop_redraw();
+}
 static void window_toggle_maximize(void) {
     if (!window_maximized) {
         uint64_t x, y, w, h;
@@ -855,10 +866,17 @@ static void app_draw(void) {
     if(active_app!=2 && w>24 && h>50)
         rounded_rect_blend(x+8,y+42,w-16,h-50,12,0xb0ffffff);
     if(active_app==2) {
+        if(w<40 || h<70) return;
+        uint64_t chars=w>44?(w-44)/6:1;
         rounded_rect(x+10,y+44,w-20,h-54,10,0x001b2738);
         text(x+22,y+56,"INFINITOS TERMINAL",0x00e8f4ff,1);
-        text(x+22,y+82,"HELP  ABOUT  VERSION  CLEAR  EXIT",0x00a9c5e5,1);
-        text(x+22,y+111,"F1 OPENS THE KEYBOARD TERMINAL",0x00ffffff,1);
+        if(h>150) {
+            text_n(x+22,y+78,"HELP ECHO DATE TIME CLEAR EXIT",0x00a9c5e5,1,chars);
+            text_n(x+22,y+104,terminal.output,0x00dce7f5,1,chars);
+            text(x+22,y+132,">",0x007b8cff,1);
+            text_n(x+34,y+132,terminal.line,0x00ffffff,1,chars);
+            text_n(x+22,y+h-22,"PS2 KEYBOARD  ENTER RUN  F1 RECOVERY",0x008fa2bd,1,chars);
+        }
     } else if(active_app==7) {
         text(x+22,y+54,"CALCULATOR",0x00213d5a,2);
         rounded_rect(x+20,y+88,w-40,38,8,0x00ffffff);
@@ -903,6 +921,7 @@ static void open_app(int app) {
         desktop_redraw();
         return;
     }
+    if(app==2 && active_app!=2) terminal_state_init(&terminal);
     active_app=app;
     window_reset_geometry();
     window_opened_ms=animation_ms;
@@ -1040,6 +1059,7 @@ static void mouse_poll(void) {
 __attribute__((noreturn))
 void kmain(void) {
     serial_init();
+    terminal_state_init(&terminal);
     serial_write("\r\ninfinitOS x86_64 kernel starting...\r\n");
     timer_init();
     if (framebuffer_request.response &&

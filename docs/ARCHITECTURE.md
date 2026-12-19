@@ -30,6 +30,8 @@ No subsystem is considered complete merely because it has a placeholder or a dra
 
 The desktop shell will own windows, input focus, compositor surfaces, app launching, notifications and settings integration. Applications will run as user processes, not as privileged kernel code. The default application set is infinit browser, infinit store, Terminal, Settings, Files, infinit Theme and Vibz Music. Each application becomes a real default only after it can launch and perform its stated core function.
 
+The current Terminal tile is a kernel-hosted preview used to validate framebuffer drawing, PS/2 input and command parsing. It is not yet a user process, a POSIX shell or an isolated application. The other default tiles remain placeholders until their core services exist.
+
 Vibz Music is planned as an application, not as a copied logo or static shortcut. A web/PWA implementation may be an initial route once networking, browser rendering and audio playback exist. The official Vibz artwork must be supplied or obtained from an authorized source.
 
 ## Windows compatibility

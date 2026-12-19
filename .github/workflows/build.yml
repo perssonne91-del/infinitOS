@@ -33,6 +33,9 @@ jobs:
           clang -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
             src/mm/pmm.c src/mm/vmm.c tests/mm_test.c -o build-mm-tests
           ./build-mm-tests
+          clang -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            src/apps/terminal.c tests/terminal_test.c -o build-terminal-tests
+          ./build-terminal-tests
 
       - name: Get Limine bootloader
         run: |

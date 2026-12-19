@@ -1,10 +1,11 @@
 BUILD := build
 ISO_ROOT := $(BUILD)/iso_root
 KERNEL := $(BUILD)/kernel.elf
+TERMINAL_OBJ := $(BUILD)/terminal.o
 
 CC := clang
 LD := ld.lld
-CFLAGS := --target=x86_64-unknown-none-elf -std=c11 -O2 -Wall -Wextra -ffreestanding -fno-stack-protector -fno-pic -fno-plt -mno-red-zone -mgeneral-regs-only -mcmodel=kernel -DINFINITOS_KERNEL -Isrc/mm
+CFLAGS := --target=x86_64-unknown-none-elf -std=c11 -O2 -Wall -Wextra -ffreestanding -fno-stack-protector -fno-pic -fno-plt -mno-red-zone -mgeneral-regs-only -mcmodel=kernel -DINFINITOS_KERNEL -Isrc -Isrc/mm
 LDFLAGS := -nostdlib -static -z max-page-size=0x1000 -T linker.ld
 
 .PHONY: all clean iso
@@ -22,8 +23,11 @@ $(BUILD)/pmm.o: src/mm/pmm.c src/mm/pmm.h | $(BUILD)
 $(BUILD)/vmm.o: src/mm/vmm.c src/mm/vmm.h src/mm/pmm.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(KERNEL): $(BUILD)/kernel.o $(BUILD)/pmm.o $(BUILD)/vmm.o linker.ld
-	$(LD) $(LDFLAGS) -o $@ $(BUILD)/kernel.o $(BUILD)/pmm.o $(BUILD)/vmm.o
+$(TERMINAL_OBJ): src/apps/terminal.c src/apps/terminal.h | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(KERNEL): $(BUILD)/kernel.o $(BUILD)/pmm.o $(BUILD)/vmm.o $(TERMINAL_OBJ) linker.ld
+	$(LD) $(LDFLAGS) -o $@ $(BUILD)/kernel.o $(BUILD)/pmm.o $(BUILD)/vmm.o $(TERMINAL_OBJ)
 
 iso: $(KERNEL)
 	test -d limine
