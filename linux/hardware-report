@@ -1,0 +1,37 @@
+#!/bin/sh
+
+echo "INFINITOS_HARDWARE_REPORT_BEGIN"
+echo "KERNEL_RELEASE=$(uname -r)"
+echo "CPU_INFO"
+grep 'model name' /proc/cpuinfo | head -2
+echo "DMI_INFO"
+for item in sys_vendor product_name product_version; do
+    if [ -r "/sys/class/dmi/id/$item" ]; then
+        printf '%s=' "$item"
+        cat "/sys/class/dmi/id/$item"
+    fi
+done
+echo "PCI_DEVICES"
+for device in /sys/bus/pci/devices/*; do
+    [ -d "$device" ] || continue
+    vendor=$(cat "$device/vendor" 2>/dev/null)
+    device_id=$(cat "$device/device" 2>/dev/null)
+    class=$(cat "$device/class" 2>/dev/null)
+    driver=$(readlink "$device/driver" 2>/dev/null)
+    driver=${driver##*/}
+    echo "PCI ${device##*/} vendor=$vendor device=$device_id class=$class driver=${driver:-none}"
+done
+echo "USB_DEVICES"
+for device in /sys/bus/usb/devices/*; do
+    [ -f "$device/idVendor" ] || continue
+    vendor=$(cat "$device/idVendor" 2>/dev/null)
+    product=$(cat "$device/idProduct" 2>/dev/null)
+    manufacturer=$(cat "$device/manufacturer" 2>/dev/null)
+    name=$(cat "$device/product" 2>/dev/null)
+    driver=$(readlink "$device/driver" 2>/dev/null)
+    driver=${driver##*/}
+    echo "USB ${device##*/} vendor=$vendor product=$product manufacturer=$manufacturer name=$name driver=${driver:-none}"
+done
+echo "NETWORK_INTERFACES"
+ip link show
+echo "INFINITOS_HARDWARE_REPORT_END"

@@ -1,4 +1,4 @@
-name: Build infinitOS
+name: Build infinitOS Linux
 
 on:
   push:
@@ -20,93 +20,69 @@ jobs:
       - name: Install build and boot-test tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld make xorriso mtools nasm qemu-system-x86
-
-      - name: Test host-side PE64 inspection library
-        run: |
-          clang -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
-            src/compat/pe64.c tests/pe64_test.c -o build-pe64-tests
-          ./build-pe64-tests
-          clang -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
-            src/compat/pe64.c src/compat/pe64_loader.c tests/pe64_loader_test.c -o build-pe64-loader-tests
-          ./build-pe64-loader-tests
-          clang -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
-            src/mm/pmm.c src/mm/vmm.c tests/mm_test.c -o build-mm-tests
-          ./build-mm-tests
+          sudo apt-get install -y --no-install-recommends \
+            build-essential clang lld make xorriso mtools nasm \
+            qemu-system-x86 ovmf flex bison bc cpio busybox-static \
+            libelf-dev libssl-dev xz-utils git python3 \
+            wine64 libwine gcc-mingw-w64-x86-64 fonts-dejavu-core
 
       - name: Get Limine bootloader
         run: |
-          git clone --depth=1 --branch=v8.x-binary https://github.com/limine-bootloader/limine.git
+          git clone --depth=1 --branch=v8.7.0-binary https://github.com/limine-bootloader/limine.git
           make -C limine
 
-      - name: Build bootable ISO
-        run: make iso
+      - name: Build Linux kernel, Wine initramfs and ISO
+        run: INFINITOS_WINE=1 INFINITOS_TEST=1 make iso
 
       - name: Validate ISO image and boot entries
         run: |
           test -s build/infinitOS.iso
           xorriso -indev build/infinitOS.iso -report_el_torito as_mkisofs
-          xorriso -indev build/infinitOS.iso -ls /boot | grep -F "kernel.elf"
+          xorriso -indev build/infinitOS.iso -ls /boot | grep -F "vmlinuz"
+          xorriso -indev build/infinitOS.iso -ls /boot | grep -F "initramfs.cpio.gz"
+          xorriso -indev build/infinitOS.iso -ls /boot | grep -F "splash.png"
           xorriso -indev build/infinitOS.iso -ls /EFI/BOOT | grep -F "BOOTX64.EFI"
-          sha256sum build/infinitOS.iso | tee build/infinitOS.iso.sha256
+          (cd build && sha256sum -c infinitOS.iso.sha256)
 
-      - name: Smoke-test optical boot in QEMU
+      - name: Smoke-test Linux userspace in QEMU BIOS
         run: |
-          set +e
-          timeout 60s qemu-system-x86_64 \
-            -machine q35 -m 512M -cdrom build/infinitOS.iso -boot d \
-            -display none -serial file:build/qemu-cd-serial.log -no-reboot -no-shutdown
-          qemu_status=$?
-          set -e
-          if [ "$qemu_status" -ne 124 ] && [ "$qemu_status" -ne 0 ]; then
-            echo "QEMU optical boot failed with status $qemu_status"
-            cat build/qemu-cd-serial.log || true
+          QEMU_SMOKE_ATTEMPTS=180 ./linux/qemu_smoke.sh build/infinitOS.iso build/qemu-bios-serial.log \
+            -machine q35,accel=tcg -cpu qemu64 -m 2048
+          grep -F "INFINITOS_KERNEL_RELEASE=6.12.99" build/qemu-bios-serial.log
+          grep -F "INFINITOS_WINE_LOADER_RC=0" build/qemu-bios-serial.log
+          grep -F "INFINITOS_WINE_EXEC_OK" build/qemu-bios-serial.log
+          grep -F "INFINITOS_WINE_TEST_OK" build/qemu-bios-serial.log
+          grep -F "INFINITOS_REAL_TEST_OK" build/qemu-bios-serial.log
+          grep -F "PS_OK" build/qemu-bios-serial.log
+          grep -F "TMPFS_OK" build/qemu-bios-serial.log
+          grep -F "INFINITOS_HARDWARE_REPORT_END" build/qemu-bios-serial.log
+          if grep -F "Kernel panic" build/qemu-bios-serial.log; then
             exit 1
           fi
-          grep -F "infinitOS x86_64 kernel starting" build/qemu-cd-serial.log
-          grep -F "Framebuffer desktop rendered." build/qemu-cd-serial.log
 
-      - name: Smoke-test USB-style raw-image boot in QEMU
+      - name: Smoke-test Linux userspace in QEMU UEFI
         run: |
-          set +e
-          timeout 20s qemu-system-x86_64 \
-            -machine q35 -m 512M \
-            -drive file=build/infinitOS.iso,format=raw,if=ide \
-            -boot c -display none \
-            -serial file:build/qemu-usb-serial.log -no-reboot -no-shutdown
-          qemu_status=$?
-          set -e
-          if [ "$qemu_status" -ne 124 ] && [ "$qemu_status" -ne 0 ]; then
-            echo "QEMU raw-image boot failed with status $qemu_status"
-            cat build/qemu-usb-serial.log || true
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd build/OVMF_VARS.fd
+          QEMU_SMOKE_ATTEMPTS=180 ./linux/qemu_smoke.sh build/infinitOS.iso build/qemu-uefi-serial.log \
+            -machine q35 -m 2048 \
+            -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+            -drive if=pflash,format=raw,file=build/OVMF_VARS.fd
+          grep -F "INFINITOS_KERNEL_RELEASE=6.12.99" build/qemu-uefi-serial.log
+          grep -F "INFINITOS_WINE_LOADER_RC=0" build/qemu-uefi-serial.log
+          grep -F "INFINITOS_WINE_EXEC_OK" build/qemu-uefi-serial.log
+          grep -F "INFINITOS_WINE_TEST_OK" build/qemu-uefi-serial.log
+          grep -F "INFINITOS_REAL_TEST_OK" build/qemu-uefi-serial.log
+          grep -F "PS_OK" build/qemu-uefi-serial.log
+          grep -F "TMPFS_OK" build/qemu-uefi-serial.log
+          grep -F "INFINITOS_HARDWARE_REPORT_END" build/qemu-uefi-serial.log
+          if grep -F "Kernel panic" build/qemu-uefi-serial.log; then
             exit 1
           fi
-          grep -F "infinitOS x86_64 kernel starting" build/qemu-usb-serial.log
-          grep -F "Framebuffer desktop rendered." build/qemu-usb-serial.log
-
-
-      - name: Smoke-test UTM-compatible x86_64 emulation (QEMU TCG)
-        run: |
-          set +e
-          timeout 25s qemu-system-x86_64 \
-            -machine q35,accel=tcg -cpu qemu64 -m 1024 \
-            -cdrom build/infinitOS.iso -boot d -vga std \
-            -display none -serial file:build/qemu-utm-serial.log \
-            -no-reboot -no-shutdown
-          qemu_status=$?
-          set -e
-          if [ "$qemu_status" -ne 124 ] && [ "$qemu_status" -ne 0 ]; then
-            echo "UTM-style x86_64 emulation boot failed with status $qemu_status"
-            cat build/qemu-utm-serial.log || true
-            exit 1
-          fi
-          grep -F "infinitOS x86_64 kernel starting" build/qemu-utm-serial.log
-          grep -F "Framebuffer desktop rendered." build/qemu-utm-serial.log
 
       - name: Upload ISO
         uses: actions/upload-artifact@v4
         with:
-          name: infinitOS-x64-iso
+          name: infinitOS-linux-x64-iso
           path: |
             build/infinitOS.iso
             build/infinitOS.iso.sha256
