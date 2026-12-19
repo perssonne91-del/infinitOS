@@ -13,6 +13,7 @@ This branch boots a real Linux kernel with Limine and a BusyBox initramfs. It is
 - A real BusyBox shell with commands such as `uname`, `ps`, `ls`, `cat`, `mount`, `ip` and `ifconfig`.
 - A real hardware report with CPU/DMI information, PCI/USB IDs, bound drivers and network interfaces.
 - A self-test boot entry that checks the real process, sysfs, device and network-sysfs interfaces.
+- A disk installer boot entry (`Install infinitOS on disk`) that partitions a target disk, creates a filesystem, installs a minimal persistent root filesystem with BusyBox, and configures the Limine bootloader for direct kernel boot with `root=/dev/XXX`.
 - An optional Wine x86-64 payload that executes a real PE32+ program and verifies Win32 file I/O (see [Wine compatibility](docs/WINE.md)).
 - Kernel configuration for AHCI/SATA, USB xHCI and mass storage, Intel Ethernet, PS/2 input, serial and VGA consoles. These are build-time capabilities, not a claim of support for every device.
 
@@ -21,7 +22,7 @@ The QEMU logs also show real driver discovery for AHCI, Intel Ethernet and PS/2 
 ## What is not implemented
 
 - Liquid Glass windows, animations and the infinitOS application suite.
-- Disk installation, a safe installer or persistent system storage.
+- A safe/graphical installer. The disk installer is a text-mode proof of concept: it uses BusyBox `fdisk` and `mkfs.ext2`, does not format the EFI system partition as FAT32, and has not been tested on physical hardware. Use only on disposable disks.
 - Wi-Fi, Bluetooth, audio, accelerated graphics or a graphical session.
 - General Windows `.exe` and Win32 compatibility. Only the optional x86-64 PE32+ file-I/O milestone is included; 32-bit applications, GUI applications and games remain unsupported.
 - The custom infinitOS per-application sandbox, signed updates and verified Secure Boot.
@@ -61,6 +62,20 @@ INFINITOS_WINE=1 INFINITOS_TEST=1 make iso
 The normal entry starts the BusyBox shell directly. The self-test entry prints `INFINITOS_REAL_TEST_OK` only when its real checks pass, then starts the shell. Wine builds additionally require the loader status and the file written by the Windows test program before printing `INFINITOS_WINE_TEST_OK`.
 
 For an existing source/build tree, `LINUX_SRC`, `LINUX_BUILD_DIR`, `LIMINE_DIR` and `BUSYBOX` can be supplied as environment variables. See [the Linux base guide](docs/LINUX_BASE.md) and [the Wine guide](docs/WINE.md) for details.
+
+## Disk installer
+
+The ISO includes a third boot entry, **Install infinitOS on disk**, which launches a text-mode installer (`/bin/installer`). The installer:
+
+1. Lists block devices larger than 100 MB.
+2. Asks for a target disk name and a `YES` confirmation (the disk is erased).
+3. Creates a partition table with BusyBox `fdisk` (single root partition for BIOS, EFI + root for UEFI).
+4. Creates an ext2 filesystem on the root partition.
+5. Copies BusyBox, configuration files, a generated `/init`, the kernel and the splash screen onto the target.
+6. Copies Limine bootloader files and writes a `limine.conf` that boots the kernel directly with `root=/dev/<root-part> rw` (no initramfs at runtime).
+7. Reboots into the installed system.
+
+**Limitations:** the installer is a proof of concept. It does not format the EFI partition as FAT32 (no `mkfs.vfat` in the live environment), has not been tested on physical hardware, and the installed system is a minimal BusyBox console, not a graphical desktop. Use only on disposable disks.
 
 ## Test
 

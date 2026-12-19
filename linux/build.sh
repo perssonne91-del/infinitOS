@@ -60,17 +60,21 @@ make -C "$LINUX_SRC" O="$LINUX_BUILD_DIR" olddefconfig
 make -C "$LINUX_SRC" O="$LINUX_BUILD_DIR" -j"$JOBS" bzImage
 make -C "$LINUX_SRC" O="$LINUX_BUILD_DIR" usr/gen_init_cpio
 
+python3 "$ROOT/linux/make_splash.py" "$BUILD_DIR/splash.png"
+
 INITRAMFS_LIST="$BUILD_DIR/initramfs.list"
 sed -e "s|@BUSYBOX@|$BUSYBOX|g" \
     -e "s|@INIT@|$ROOT/linux/init|g" \
     -e "s|@ROOT@|$ROOT|g" \
+    -e "s|@LIMINE_DIR@|$LIMINE_DIR|g" \
+    -e "s|@KERNEL@|$LINUX_BUILD_DIR/arch/x86/boot/bzImage|g" \
+    -e "s|@SPLASH@|$BUILD_DIR/splash.png|g" \
     "$ROOT/linux/initramfs.list.in" > "$INITRAMFS_LIST"
 if [ "$INFINITOS_WINE" = "1" ]; then
     python3 "$ROOT/linux/wine_payload.py" "$ROOT" "$BUILD_DIR" "$INITRAMFS_LIST"
 fi
 "$LINUX_BUILD_DIR/usr/gen_init_cpio" "$INITRAMFS_LIST" > "$BUILD_DIR/initramfs.cpio"
 gzip -9 -c "$BUILD_DIR/initramfs.cpio" > "$BUILD_DIR/initramfs.cpio.gz"
-python3 "$ROOT/linux/make_splash.py" "$BUILD_DIR/splash.png"
 
 ISO_ROOT="$BUILD_DIR/iso_root"
 ISO="$BUILD_DIR/infinitOS.iso"

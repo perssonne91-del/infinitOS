@@ -1,7 +1,9 @@
 dir /bin 0755 0 0
 file /bin/busybox @BUSYBOX@ 0755 0 0
 file /bin/hardware-report @ROOT@/linux/hardware-report 0755 0 0
+file /bin/installer @ROOT@/linux/installer.sh 0755 0 0
 slink /bin/sh /bin/busybox 0777 0 0
+slink /bin/install /bin/installer 0777 0 0
 dir /dev 0755 0 0
 nod /dev/console 0600 0 0 c 5 1
 nod /dev/null 0666 0 0 c 1 3
@@ -17,3 +19,12 @@ dir /etc 0755 0 0
 file /etc/passwd @ROOT@/linux/etc-passwd 0644 0 0
 file /etc/group @ROOT@/linux/etc-group 0644 0 0
 file /init @INIT@ 0755 0 0
+dir /boot 0755 0 0
+file /boot/vmlinuz @KERNEL@ 0644 0 0
+file /boot/splash.png @SPLASH@ 0644 0 0
+dir /limine 0755 0 0
+file /limine/limine @LIMINE_DIR@/limine 0755 0 0
+file /limine/limine-bios.sys @LIMINE_DIR@/limine-bios.sys 0644 0 0
+file /limine/limine-bios-cd.bin @LIMINE_DIR@/limine-bios-cd.bin 0644 0 0
+file /limine/limine-uefi-cd.bin @LIMINE_DIR@/limine-uefi-cd.bin 0644 0 0
+file /limine/BOOTX64.EFI @LIMINE_DIR@/BOOTX64.EFI 0644 0 0

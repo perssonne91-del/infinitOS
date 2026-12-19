@@ -83,4 +83,9 @@ if grep -q infinitos.test=1 /proc/cmdline; then
     fi
     echo "INFINITOS_REAL_TEST_END"
 fi
+if grep -q infinitos.install=1 /proc/cmdline; then
+    echo "INFINITOS_INSTALLER_START"
+    /bin/installer
+    echo "INFINITOS_INSTALLER_EXITED"
+fi
 exec setsid cttyhack sh

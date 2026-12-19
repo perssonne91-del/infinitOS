@@ -18,12 +18,13 @@ An optional fourth component, `INFINITOS_WINE=1`, adds a curated Wine x86-64 pay
 - `linux/wine_payload.py`: selects Wine binaries, shared-library dependencies, fonts and test files for the initramfs.
 - `linux/wine_test.c`: PE32+ Win32 file-I/O test program compiled with MinGW-w64.
 - `linux/wine-fonts.conf`: minimal fontconfig configuration for the Wine payload.
-- `linux/init`: mounts real filesystems, runs the self-test when requested, optionally checks the Wine test and starts the shell.
-- `linux/initramfs.list.in`: initramfs layout and device nodes.
+- `linux/init`: mounts real filesystems, runs the self-test when requested, launches the disk installer when `infinitos.install=1` is on the kernel command line, optionally checks the Wine test and starts the shell.
+- `linux/initramfs.list.in`: initramfs layout and device nodes. Includes BusyBox, the hardware report, the installer, the kernel, the splash screen and Limine bootloader files.
+- `linux/installer.sh`: text-mode disk installer. Lists block devices, partitions a target disk with BusyBox `fdisk`, creates an ext2 filesystem, copies a minimal BusyBox root filesystem with a generated `/init`, copies the kernel and Limine files, and writes a `limine.conf` that boots the kernel directly with `root=/dev/<part> rw` (no initramfs at runtime).
 - `linux/hardware-report`: reports real CPU/DMI, PCI/USB IDs, drivers and network interfaces.
 - `linux/make_splash.py`: generates the original PNG boot wallpaper without external image libraries.
 - `linux/qemu_smoke.sh`: waits for the real self-test marker, prints diagnostics on failure and stops QEMU afterward.
-- `limine.conf`: normal and self-test boot entries, wallpaper and quiet bootloader settings.
+- `limine.conf`: normal, self-test and disk-install boot entries, wallpaper and quiet bootloader settings.
 - `.github/workflows/build.yml`: BIOS and UEFI boot checks, including Wine markers when enabled.
 
 ## Build inputs
@@ -55,6 +56,6 @@ It prints `INFINITOS_REAL_TEST_OK` only if all base checks pass and `INFINITOS_W
 
 ## Limits
 
-This is a live text-console preview. It does not include the Liquid Glass interface, a graphical session, a disk installer, persistent installation, Wi-Fi/Bluetooth/audio services or the custom infinitOS sandbox. The Wine milestone proves x86-64 PE/Win32 file I/O only; it does not prove general `.exe`, 32-bit, GUI, game or persistent-storage support. Enabling a kernel driver does not establish compatibility with a particular physical device. Test each device separately before making a hardware support claim.
+This is a live text-console preview with a proof-of-concept disk installer. It does not include the Liquid Glass interface or a graphical session. The disk installer (`infinitos.install=1`) partitions and formats a target disk with BusyBox tools, installs a minimal BusyBox root filesystem and configures Limine for direct kernel boot. It does not format the EFI system partition as FAT32, has not been tested on physical hardware, and the installed system is a text console only. Wi-Fi/Bluetooth/audio services and the custom infinitOS sandbox are not implemented. The Wine milestone proves x86-64 PE/Win32 file I/O only; it does not prove general `.exe`, 32-bit, GUI, game or persistent-storage support. Enabling a kernel driver does not establish compatibility with a particular physical device. Test each device separately before making a hardware support claim.
 
 Linux, BusyBox and Limine retain their respective licenses. The optional Wine payload retains the Wine LGPL license.
